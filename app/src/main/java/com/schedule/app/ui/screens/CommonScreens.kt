@@ -1,6 +1,5 @@
 package com.schedule.app.ui.screens
 
-import android.app.DatePickerDialog
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -26,6 +25,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Bolt
+import androidx.compose.material.icons.outlined.ChevronLeft
+import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -43,19 +44,17 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
@@ -120,13 +119,9 @@ fun TodoScreen(
     onOpenTaskEditor: (String?) -> Unit = {},
     onOpenCategoryManagement: () -> Unit = {}
 ) {
-    var taskVersion by remember { mutableIntStateOf(0) }
-    LaunchedEffect(Unit) {
-        snapshotFlow { FrontendMockStore.tasks.value.size }.collect { taskVersion++ }
-    }
-    val tasks = FrontendMockStore.tasks.value
-    val sections = remember(taskVersion) { buildFrontendTodoSections(tasks).filter { it.tasks.isNotEmpty() } }
-    val stats = remember(taskVersion) { buildStatsSnapshot(tasks) }
+    val tasks by FrontendMockStore.tasks.collectAsState()
+    val sections = remember(tasks) { buildFrontendTodoSections(tasks).filter { it.tasks.isNotEmpty() } }
+    val stats = remember(tasks) { buildStatsSnapshot(tasks) }
 
     AppScreenScaffold(title = TEXT_TODO, subtitle = TEXT_BRAND_TITLE) { innerPadding ->
         LazyColumn(
@@ -171,14 +166,11 @@ fun CalendarScreen(
     onOpenTaskEditor: (String) -> Unit = {},
     onOpenExistingTask: (String) -> Unit = {}
 ) {
-    val month = remember { YearMonth.of(2026, 3) }
-    val cells = remember { buildMonthGrid(month) }
-    var taskVersion by remember { mutableIntStateOf(0) }
-    LaunchedEffect(Unit) {
-        snapshotFlow { FrontendMockStore.tasks.value.size }.collect { taskVersion++ }
-    }
-    val tasks = FrontendMockStore.tasks.value
-    val markers = remember(taskVersion) { tasks.groupBy { it.dateLabel } }
+    var month by remember { mutableStateOf(YearMonth.now()) }
+    var isMonthYearPickerVisible by remember { mutableStateOf(false) }
+    val cells = remember(month) { buildMonthGrid(month) }
+    val tasks by FrontendMockStore.tasks.collectAsState()
+    val markers = remember(tasks) { tasks.groupBy { it.dateLabel } }
 
     AppScreenScaffold(title = TEXT_CALENDAR, subtitle = "\u65f6\u95f4\u4ee5\u66f4\u6e05\u6670\u7684\u65b9\u5f0f\u5c55\u5f00") { innerPadding ->
         LazyColumn(
@@ -196,7 +188,23 @@ fun CalendarScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("2026 \u5e74 3 \u6708", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                IconButton(onClick = { month = month.minusMonths(1) }) {
+                                    Icon(Icons.Outlined.ChevronLeft, contentDescription = "\u4e0a\u4e2a\u6708")
+                                }
+                                Text(
+                                    "${month.year} \u5e74 ${month.monthValue} \u6708",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.clickable { isMonthYearPickerVisible = true }
+                                )
+                                IconButton(onClick = { month = month.plusMonths(1) }) {
+                                    Icon(Icons.Outlined.ChevronRight, contentDescription = "\u4e0b\u4e2a\u6708")
+                                }
+                            }
                             Text("\u70b9\u65e5\u671f\u65b0\u589e", color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         CalendarWeekdayHeader()
@@ -222,6 +230,17 @@ fun CalendarScreen(
             }
         }
     }
+
+    if (isMonthYearPickerVisible) {
+        MonthYearWheelBottomSheet(
+            initialYearMonth = month,
+            onDismiss = { isMonthYearPickerVisible = false },
+            onConfirm = { picked ->
+                month = picked
+                isMonthYearPickerVisible = false
+            }
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -229,12 +248,8 @@ fun CalendarScreen(
 fun QuadrantScreen(
     onOpenQuadrantCreate: (Int, Int) -> Unit = { _, _ -> }
 ) {
-    var taskVersion by remember { mutableIntStateOf(0) }
-    LaunchedEffect(Unit) {
-        snapshotFlow { FrontendMockStore.tasks.value.size }.collect { taskVersion++ }
-    }
-    val tasks = FrontendMockStore.tasks.value
-    val quadrants = remember(taskVersion) { buildFrontendQuadrants(tasks) }
+    val tasks by FrontendMockStore.tasks.collectAsState()
+    val quadrants = remember(tasks) { buildFrontendQuadrants(tasks) }
     val orderedQuadrants = quadrants.sortedWith(compareByDescending<FrontendQuadrant> { it.tasks.isNotEmpty() }.thenByDescending { it.tasks.size })
 
     AppScreenScaffold(title = TEXT_QUADRANT, subtitle = "\u8ba9\u8f7b\u91cd\u7f13\u6025\u4e00\u773c\u53ef\u89c1") { innerPadding ->
@@ -256,38 +271,16 @@ fun QuadrantScreen(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StatsScreen() {
-    var taskVersion by remember { mutableIntStateOf(0) }
-    LaunchedEffect(Unit) {
-        snapshotFlow { FrontendMockStore.tasks.value.size }.collect { taskVersion++ }
-    }
-    val tasks = FrontendMockStore.tasks.value
-    val stats = remember(taskVersion) { buildStatsSnapshot(tasks) }
-    val context = LocalContext.current
+    val tasks by FrontendMockStore.tasks.collectAsState()
+    val stats = remember(tasks) { buildStatsSnapshot(tasks) }
     var selectedRange by remember { mutableStateOf<FrontendStatsRange>(FrontendStatsRange.SevenDays) }
     val today = LocalDate.now()
+    var customDateStep by remember { mutableStateOf(0) }
+    var customStart by remember { mutableStateOf<LocalDate?>(null) }
+    var customEnd by remember { mutableStateOf<LocalDate?>(null) }
 
-    val dateWindow = remember(taskVersion, selectedRange) { buildStatsDateWindow(tasks, selectedRange, today) }
-    val barPoints = remember(taskVersion, selectedRange) { buildStatsBarPoints(tasks, selectedRange, today) }
-    val pickStatsDateRange: (LocalDate, LocalDate?, (LocalDate, LocalDate) -> Unit) -> Unit = { initialDate, currentEndDate, onConfirm ->
-        DatePickerDialog(
-            context,
-            { _, year, month, dayOfMonth ->
-                val pickedStart = LocalDate.of(year, month + 1, dayOfMonth)
-                DatePickerDialog(
-                    context,
-                    { _, endYear, endMonth, endDayOfMonth ->
-                        onConfirm(pickedStart, LocalDate.of(endYear, endMonth + 1, endDayOfMonth))
-                    },
-                    (currentEndDate ?: pickedStart).year,
-                    (currentEndDate ?: pickedStart).monthValue - 1,
-                    (currentEndDate ?: pickedStart).dayOfMonth
-                ).show()
-            },
-            initialDate.year,
-            initialDate.monthValue - 1,
-            initialDate.dayOfMonth
-        ).show()
-    }
+    val dateWindow = remember(tasks, selectedRange) { buildStatsDateWindow(tasks, selectedRange, today) }
+    val barPoints = remember(tasks, selectedRange) { buildStatsBarPoints(tasks, selectedRange, today) }
 
     AppScreenScaffold(title = TEXT_STATS, subtitle = "\u6bcf\u4e00\u4e2a\u52a8\u4f5c\u90fd\u53ef\u4ee5\u88ab\u770b\u89c1") { innerPadding ->
         LazyColumn(
@@ -322,19 +315,40 @@ fun StatsScreen() {
                             label = if (selectedRange is FrontendStatsRange.Custom) dateWindow.label else TEXT_CUSTOM,
                             selected = selectedRange is FrontendStatsRange.Custom
                         ) {
-                            pickStatsDateRange(
-                                dateWindow.startDate,
-                                (selectedRange as? FrontendStatsRange.Custom)?.endDate,
-                                { startDate, endDate ->
-                                    selectedRange = FrontendStatsRange.Custom(startDate, endDate)
-                                }
-                            )
+                            customStart = dateWindow.startDate
+                            customEnd = (selectedRange as? FrontendStatsRange.Custom)?.endDate ?: dateWindow.endDate
+                            customDateStep = 1
                         }
                     }
                     StatsBarChart("${dateWindow.label}$TEXT_RECENT_TREND_SUFFIX", barPoints)
                 }
             }
         }
+    }
+
+    if (customDateStep == 1) {
+        DateWheelBottomSheet(
+            initialDate = customStart ?: dateWindow.startDate,
+            onDismiss = { customDateStep = 0 },
+            onConfirm = {
+                customStart = it
+                customDateStep = 2
+            }
+        )
+    }
+    if (customDateStep == 2) {
+        DateWheelBottomSheet(
+            initialDate = customEnd ?: customStart ?: dateWindow.startDate,
+            onDismiss = { customDateStep = 0 },
+            onConfirm = { pickedEnd ->
+                val start = customStart ?: pickedEnd
+                selectedRange = FrontendStatsRange.Custom(
+                    minOf(start, pickedEnd),
+                    maxOf(start, pickedEnd)
+                )
+                customDateStep = 0
+            }
+        )
     }
 }
 
@@ -672,20 +686,30 @@ private fun StatsBarChart(
     points: List<FrontendStatsBarPoint>
 ) {
     val isWeeklyView = points.size <= 7
+    val isCompactFitMode = isWeeklyView
     val maxValue = (points.maxOfOrNull { maxOf(it.createdCount, it.completedCount) } ?: 1).coerceAtLeast(1)
     val yAxisLabels = listOf(maxValue, (maxValue * 2 / 3).coerceAtLeast(1), (maxValue / 3).coerceAtLeast(1), 0).distinct()
     val scrollState = rememberScrollState()
     val barSlotWidth = when {
-        isWeeklyView -> 42.dp
         points.size > 14 -> 34.dp
         else -> 28.dp
     }
-    val chartContentWidth = (points.size * barSlotWidth.value).dp.coerceAtLeast(240.dp)
+    val chartContentWidth = (
+        points.size * barSlotWidth.value +
+            (points.size - 1).coerceAtLeast(0) * 6f +
+            10f
+        ).dp.coerceAtLeast(240.dp)
     val labelStep = when {
         points.size <= 7 -> 1
         points.size <= 14 -> 2
         points.size <= 31 -> 5
         else -> 7
+    }
+
+    LaunchedEffect(scrollState.maxValue, isCompactFitMode) {
+        if (!isCompactFitMode && scrollState.maxValue > 0) {
+            scrollState.scrollTo(scrollState.maxValue)
+        }
     }
 
     StickerSurface {
@@ -725,11 +749,11 @@ private fun StatsBarChart(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                        .horizontalScroll(scrollState)
+                        .then(if (isCompactFitMode) Modifier else Modifier.horizontalScroll(scrollState))
                 ) {
                     Box(
                         modifier = Modifier
-                            .width(chartContentWidth)
+                            .then(if (isCompactFitMode) Modifier.fillMaxWidth() else Modifier.width(chartContentWidth))
                             .fillMaxHeight()
                     ) {
                         Column(
@@ -759,7 +783,7 @@ private fun StatsBarChart(
                                     maxValue = maxValue,
                                     compactLabel = isWeeklyView,
                                     showLabel = shouldShowStatsLabel(index, points.lastIndex, labelStep),
-                                    modifier = Modifier.width(barSlotWidth)
+                                    modifier = if (isCompactFitMode) Modifier.weight(1f) else Modifier.width(barSlotWidth)
                                 )
                             }
                         }

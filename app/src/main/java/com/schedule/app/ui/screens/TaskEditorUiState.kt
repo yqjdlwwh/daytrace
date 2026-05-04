@@ -23,7 +23,7 @@ data class TaskEditorState(
     val description: String = "",
     val categoryId: String? = null,
     val taskDate: LocalDate = LocalDate.now(),
-    val taskTime: LocalTime? = null,
+    val taskTime: LocalTime? = LocalTime.now(),
     val isAllDay: Boolean = false,
     val importanceLevel: Int = 0,
     val urgencyLevel: Int = 0,

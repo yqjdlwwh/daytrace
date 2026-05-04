@@ -1,6 +1,5 @@
 package com.schedule.app.ui.screens
 
-import android.app.DatePickerDialog
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -49,6 +48,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -71,6 +71,7 @@ import com.schedule.app.domain.model.TaskStatus
 import com.schedule.app.ui.theme.ScheduleTheme
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
@@ -105,25 +106,12 @@ fun TaskEditorScreen(
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var isLoading by remember { mutableStateOf(true) }
     var isSaving by remember { mutableStateOf(false) }
+    var isDateSheetVisible by remember { mutableStateOf(false) }
 
     val timeFormatter = remember { DateTimeFormatter.ofPattern("HH:mm") }
     val invalidTimeMessage = stringResource(R.string.task_editor_invalid_time)
 
-    val openDatePicker = {
-        val selectedDate = editorState.taskDate
-        DatePickerDialog(
-            context,
-            { _, year, month, dayOfMonth ->
-                val pickedDate = LocalDate.of(year, month + 1, dayOfMonth)
-                editorState = editorState.copy(taskDate = pickedDate)
-                dateText = pickedDate.toString()
-                errorMessage = null
-            },
-            selectedDate.year,
-            selectedDate.monthValue - 1,
-            selectedDate.dayOfMonth
-        ).show()
-    }
+    val openDatePicker = { isDateSheetVisible = true }
 
     val openTimePicker = {
         val selectedTime = editorState.taskTime ?: LocalTime.of(9, 30)
@@ -484,6 +472,19 @@ fun TaskEditorScreen(
             }
         }
 
+        if (isDateSheetVisible) {
+            DateWheelBottomSheet(
+                initialDate = editorState.taskDate,
+                onDismiss = { isDateSheetVisible = false },
+                onConfirm = { pickedDate ->
+                    editorState = editorState.copy(taskDate = pickedDate)
+                    dateText = pickedDate.toString()
+                    errorMessage = null
+                    isDateSheetVisible = false
+                }
+            )
+        }
+
         if (isTimeSheetVisible) {
             TimeWheelBottomSheet(
                 initialSelection = sheetTimeSelection,
@@ -647,6 +648,222 @@ private fun TimeWheelBottomSheet(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DateWheelBottomSheet(
+    initialDate: LocalDate,
+    onDismiss: () -> Unit,
+    onConfirm: (LocalDate) -> Unit
+) {
+    var selectedYear by remember(initialDate) { mutableIntStateOf(initialDate.year) }
+    var selectedMonth by remember(initialDate) { mutableIntStateOf(initialDate.monthValue) }
+    var selectedDay by remember(initialDate) { mutableIntStateOf(initialDate.dayOfMonth) }
+
+    val yearRange = remember { (LocalDate.now().year - 5..LocalDate.now().year + 5).toList() }
+    val monthValues = remember { (1..12).map { "%02d月".format(it) } }
+    val maxDay = remember(selectedYear, selectedMonth) {
+        val isLeap = (selectedYear % 4 == 0 && selectedYear % 100 != 0) || (selectedYear % 400 == 0)
+        when (selectedMonth) {
+            1, 3, 5, 7, 8, 10, 12 -> 31
+            4, 6, 9, 11 -> 30
+            else -> if (isLeap) 29 else 28
+        }
+    }
+    val dayValues = remember(maxDay) { (1..maxDay).map { "%02d日".format(it) } }
+    val effectiveDay = selectedDay.coerceAtMost(maxDay)
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surface,
+        dragHandle = {
+            Box(
+                modifier = Modifier
+                    .padding(top = 10.dp)
+                    .width(64.dp)
+                    .height(5.dp)
+                    .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.55f), RoundedCornerShape(999.dp))
+            )
+        }
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                TextButton(onClick = onDismiss) {
+                    Text("取消")
+                }
+                TextButton(onClick = { onConfirm(LocalDate.of(selectedYear, selectedMonth, effectiveDay)) }) {
+                    Text("确定")
+                }
+            }
+
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text(
+                    text = "选择日期",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = "上下滑动选择年、月和日",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = MaterialTheme.colorScheme.background,
+                shape = RoundedCornerShape(28.dp),
+                tonalElevation = 2.dp,
+                shadowElevation = 6.dp
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 20.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    WheelPickerColumn(
+                        title = "年",
+                        values = yearRange.map { it.toString() },
+                        selectedIndex = yearRange.indexOf(selectedYear).coerceAtLeast(0),
+                        modifier = Modifier.weight(1f),
+                        onValueSelected = { selectedYear = yearRange[it] }
+                    )
+                    WheelPickerColumn(
+                        title = "月",
+                        values = monthValues,
+                        selectedIndex = selectedMonth - 1,
+                        modifier = Modifier.weight(1f),
+                        onValueSelected = { selectedMonth = it + 1 }
+                    )
+                    WheelPickerColumn(
+                        title = "日",
+                        values = dayValues,
+                        selectedIndex = (effectiveDay - 1).coerceIn(0, dayValues.lastIndex),
+                        modifier = Modifier.weight(1f),
+                        onValueSelected = { selectedDay = it + 1 }
+                    )
+                }
+            }
+
+            Text(
+                text = "当前日期：${selectedYear}年${"%02d".format(selectedMonth)}月${"%02d".format(effectiveDay)}日",
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun MonthYearWheelBottomSheet(
+    initialYearMonth: YearMonth,
+    onDismiss: () -> Unit,
+    onConfirm: (YearMonth) -> Unit
+) {
+    var selectedYear by remember(initialYearMonth) { mutableIntStateOf(initialYearMonth.year) }
+    var selectedMonth by remember(initialYearMonth) { mutableIntStateOf(initialYearMonth.monthValue) }
+
+    val yearRange = remember { (LocalDate.now().year - 10..LocalDate.now().year + 10).toList() }
+    val monthValues = remember { (1..12).map { "%02d月".format(it) } }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surface,
+        dragHandle = {
+            Box(
+                modifier = Modifier
+                    .padding(top = 10.dp)
+                    .width(64.dp)
+                    .height(5.dp)
+                    .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.55f), RoundedCornerShape(999.dp))
+            )
+        }
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                TextButton(onClick = onDismiss) {
+                    Text("取消")
+                }
+                TextButton(onClick = { onConfirm(YearMonth.of(selectedYear, selectedMonth)) }) {
+                    Text("确定")
+                }
+            }
+
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text(
+                    text = "选择年月",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = "上下滑动选择年份和月份",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = MaterialTheme.colorScheme.background,
+                shape = RoundedCornerShape(28.dp),
+                tonalElevation = 2.dp,
+                shadowElevation = 6.dp
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 20.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    WheelPickerColumn(
+                        title = "年",
+                        values = yearRange.map { it.toString() },
+                        selectedIndex = yearRange.indexOf(selectedYear).coerceAtLeast(0),
+                        modifier = Modifier.weight(1f),
+                        onValueSelected = { selectedYear = yearRange[it] }
+                    )
+                    WheelPickerColumn(
+                        title = "月",
+                        values = monthValues,
+                        selectedIndex = selectedMonth - 1,
+                        modifier = Modifier.weight(1f),
+                        onValueSelected = { selectedMonth = it + 1 }
+                    )
+                }
+            }
+
+            Text(
+                text = "当前：${selectedYear}年${"%02d".format(selectedMonth)}月",
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        }
+    }
+}
+
 @Composable
 private fun WheelPickerColumn(
     title: String,
@@ -661,6 +878,13 @@ private fun WheelPickerColumn(
     val listState = rememberLazyListState(
         initialFirstVisibleItemIndex = selectedIndex.coerceAtLeast(0)
     )
+
+    val safeIndex = remember(selectedIndex, values) { selectedIndex.coerceIn(0, values.lastIndex) }
+    LaunchedEffect(safeIndex) {
+        if (listState.firstVisibleItemIndex != safeIndex) {
+            listState.animateScrollToItem(safeIndex)
+        }
+    }
 
     LaunchedEffect(listState, values) {
         snapshotFlow {

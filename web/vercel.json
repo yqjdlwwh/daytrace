@@ -2,12 +2,8 @@
   "rewrites": [
     { "source": "/todo", "destination": "/todo.html" },
     { "source": "/calendar", "destination": "/calendar.html" },
-    { "source": "/week", "destination": "/week.html" },
-    { "source": "/month", "destination": "/month.html" },
     { "source": "/quadrant", "destination": "/quadrant.html" },
     { "source": "/stats", "destination": "/stats.html" },
-    { "source": "/profile", "destination": "/profile.html" },
-    { "source": "/editor", "destination": "/editor.html" },
-    { "source": "/categories", "destination": "/categories.html" }
+    { "source": "/profile", "destination": "/profile.html" }
   ]
 }

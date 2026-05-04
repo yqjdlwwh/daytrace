@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>日历 - 日程应用原型</title>
+    <title>日历 - 日迹 DayTrace</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;800&display=swap" rel="stylesheet" />
@@ -12,118 +12,150 @@
     <link rel="stylesheet" href="./prototype.css" />
     <script type="module" src="./prototype.js"></script>
   </head>
-  <body class="prototype-body">
+  <body>
     <a class="skip-link" href="#main-content">跳到主要内容</a>
-    <main class="page-wrap">
-      <div class="phone-grid">
-        <section class="phone">
-          <div class="screen" id="main-content">
-            <div class="statusbar">
-              <span>9:41</span>
-              <span><i class="fa-solid fa-signal"></i> <i class="fa-solid fa-wifi"></i> <i class="fa-solid fa-battery-three-quarters"></i></span>
-            </div>
-            <div class="topbar">
+    <div class="app-layout">
+      <aside class="sidebar" role="navigation" aria-label="主导航">
+        <div class="sidebar-brand">日迹</div>
+        <a class="nav-item" href="./todo.html"><i class="fa-solid fa-list-check"></i>待办</a>
+        <a class="nav-item active" href="./calendar.html" aria-current="page"><i class="fa-regular fa-calendar"></i>日历</a>
+        <a class="nav-item" href="./quadrant.html"><i class="fa-solid fa-border-all"></i>四象限</a>
+        <a class="nav-item" href="./stats.html"><i class="fa-solid fa-chart-line"></i>统计</a>
+        <a class="nav-item" href="./profile.html"><i class="fa-regular fa-user"></i>我的</a>
+      </aside>
+
+      <main class="content-area" id="main-content">
+        <header class="page-header">
+          <p class="eyebrow">时间维度</p>
+          <h1>日历</h1>
+          <p class="subtitle">把任务放回时间线上，安排会更稳。</p>
+        </header>
+
+        <div class="view-toggle" data-toggle-group="cal-view">
+          <button class="segment-button active" data-toggle-target="week">周视图</button>
+          <button class="segment-button" data-toggle-target="month">月视图</button>
+        </div>
+
+        <section class="section-stack" data-toggle-panel="cal-view" data-toggle-value="week">
+          <div class="metric-row">
+            <div class="metric-card"><span class="muted">今日安排</span><strong>0</strong></div>
+            <div class="metric-card"><span class="muted">会议时长</span><strong>0h</strong></div>
+            <div class="metric-card"><span class="muted">空档时间</span><strong>—</strong></div>
+          </div>
+
+          <div class="grid-card">
+            <div class="calendar-head">
               <div>
-                <p class="eyebrow">时间维度</p>
-                <h1 class="screen-title">日历</h1>
-                <p class="screen-subtitle">把任务放回时间线上，安排会更稳。</p>
+                <p class="eyebrow">本周入口</p>
+                <h3 class="card-title">5 月第 1 周</h3>
               </div>
-              <div class="icon-pills">
-                <a class="icon-pill" href="./index.html" aria-label="返回原型总览"><i class="fa-solid fa-house"></i></a>
-                <a class="icon-pill" href="./editor.html" aria-label="新建日程"><i class="fa-solid fa-plus"></i></a>
+              <span class="small-badge">周一，5 月 4 日</span>
+            </div>
+            <div class="grid grid-cols-7 gap-2 text-center text-xs text-slate-500 mt-3">
+              <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>
+            </div>
+            <div class="grid grid-cols-7 gap-2 mt-3">
+              <div class="rounded-2xl bg-white/70 border border-white/70 p-2 text-center font-bold text-sky-700">4</div>
+              <div class="rounded-2xl bg-white/70 border border-white/70 p-2 text-center">5</div>
+              <div class="rounded-2xl bg-white/70 border border-white/70 p-2 text-center">6</div>
+              <div class="rounded-2xl bg-white/70 border border-white/70 p-2 text-center">7</div>
+              <div class="rounded-2xl bg-white/70 border border-white/70 p-2 text-center">8</div>
+              <div class="rounded-2xl bg-white/70 border border-white/70 p-2 text-center">9</div>
+              <div class="rounded-2xl bg-white/70 border border-white/70 p-2 text-center">10</div>
+            </div>
+            <p class="calendar-legend mt-3">今天暂无安排。点击日期即可新建任务。</p>
+          </div>
+
+          <div class="list-card">
+            <div class="section-head">
+              <div>
+                <p class="eyebrow">一周节奏</p>
+                <h3 class="card-title">周一 · 5 月 4 日</h3>
+              </div>
+              <span class="small-badge">0 个重点时段</span>
+            </div>
+            <div class="timeline"></div>
+            <div class="empty-card mt-4">
+              <div class="empty-icon"><i class="fa-regular fa-clock"></i></div>
+              <div>
+                <h3 class="card-title">今天还没有安排</h3>
+                <p class="muted">点击右下角加号，为今天添加第一个时间块。</p>
               </div>
             </div>
-
-            <div class="chip-group mt-4">
-              <a class="tab-link active" href="./calendar.html">总览</a>
-              <a class="tab-link" href="./week.html">周视图</a>
-              <a class="tab-link" href="./month.html">月视图</a>
-            </div>
-
-            <section class="section-stack mt-4">
-              <div class="metric-row">
-                <div class="metric-card"><span class="muted">今日安排</span><strong>0</strong></div>
-                <div class="metric-card"><span class="muted">会议时长</span><strong>0h</strong></div>
-                <div class="metric-card"><span class="muted">空档时间</span><strong>—</strong></div>
-              </div>
-
-              <div class="grid-card">
-                <div class="calendar-head">
-                  <div>
-                    <p class="eyebrow">本周入口</p>
-                    <h3 class="card-title">4 月第 1 周</h3>
-                  </div>
-                  <span class="small-badge">周五，4 月 3 日</span>
-                </div>
-                <div class="grid grid-cols-7 gap-2 text-center text-xs text-slate-500 mt-3">
-                  <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>
-                </div>
-                <div class="grid grid-cols-7 gap-2 mt-3">
-                  <div class="rounded-2xl bg-white/70 border border-white/70 p-2 text-center">31</div>
-                  <div class="rounded-2xl bg-white/70 border border-white/70 p-2 text-center">1</div>
-                  <div class="rounded-2xl bg-white/70 border border-white/70 p-2 text-center">2</div>
-                  <div class="rounded-2xl bg-white/70 border border-white/70 p-2 text-center">3</div>
-                  <div class="rounded-2xl bg-sky-100/80 border border-white/80 p-2 text-center font-bold text-sky-700">4</div>
-                  <div class="rounded-2xl bg-white/70 border border-white/70 p-2 text-center">5</div>
-                  <div class="rounded-2xl bg-white/70 border border-white/70 p-2 text-center">6</div>
-                </div>
-                <p class="calendar-legend mt-3">今天暂无安排。点击日期即可新建任务，或进入周视图、月视图查看更细布局。</p>
-              </div>
-
-              <div class="list-card">
-                <div class="section-head">
-                  <div>
-                    <p class="eyebrow">快速入口</p>
-                    <h3 class="card-title">按场景继续浏览</h3>
-                  </div>
-                </div>
-                <div class="task-list">
-                  <a class="task-card" href="./week.html">
-                    <span class="task-accent" style="background: var(--blue)"></span>
-                    <div>
-                      <h4>周视图</h4>
-                      <p>更适合看一周节奏、会议块和时间轴。</p>
-                    </div>
-                    <i class="fa-solid fa-chevron-right text-slate-400 mt-2"></i>
-                  </a>
-                  <a class="task-card" href="./month.html">
-                    <span class="task-accent" style="background: var(--green)"></span>
-                    <div>
-                      <h4>月视图</h4>
-                      <p>查看整月密度、颜色标记和日期高亮。</p>
-                    </div>
-                    <i class="fa-solid fa-chevron-right text-slate-400 mt-2"></i>
-                  </a>
-                  <a class="task-card" href="./editor.html">
-                    <span class="task-accent" style="background: var(--orange)"></span>
-                    <div>
-                      <h4>新建日程</h4>
-                      <p>从日历视角直接创建任务或事件。</p>
-                    </div>
-                    <i class="fa-solid fa-chevron-right text-slate-400 mt-2"></i>
-                  </a>
-                </div>
-              </div>
-
-              <div class="empty-card">
-                <div class="empty-icon"><i class="fa-regular fa-calendar-xmark"></i></div>
-                <div>
-                  <h3 class="card-title">4 月 6 日暂时没有安排</h3>
-                  <p class="muted">保留无任务日期的清爽感，也方便用户主动补充有价值的计划。</p>
-                </div>
-              </div>
-            </section>
-
-            <nav class="dock">
-              <a class="tab-item" href="./todo.html"><i class="fa-solid fa-list-check"></i><span>待办</span></a>
-              <a class="tab-item active" href="./calendar.html" aria-current="page"><i class="fa-regular fa-calendar"></i><span>日历</span></a>
-              <a class="tab-item" href="./quadrant.html"><i class="fa-solid fa-border-all"></i><span>四象限</span></a>
-              <a class="tab-item" href="./stats.html"><i class="fa-solid fa-chart-line"></i><span>统计</span></a>
-              <a class="tab-item" href="./profile.html"><i class="fa-regular fa-user"></i><span>我的</span></a>
-            </nav>
           </div>
         </section>
-      </div>
-    </main>
+
+        <section class="section-stack" data-toggle-panel="cal-view" data-toggle-value="month" hidden>
+          <div class="grid grid-cols-7 gap-2 text-center text-xs text-slate-500 mb-3">
+            <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>
+          </div>
+          <section class="calendar-grid">
+            <div class="calendar-cell"><strong>28</strong><span class="calendar-dot bg-transparent"></span></div>
+            <div class="calendar-cell"><strong>29</strong><span class="calendar-dot bg-transparent"></span></div>
+            <div class="calendar-cell"><strong>30</strong><span class="calendar-dot bg-transparent"></span></div>
+            <div class="calendar-cell"><strong>1</strong><span class="calendar-dot bg-transparent"></span></div>
+            <div class="calendar-cell"><strong>2</strong><span class="calendar-dot bg-transparent"></span></div>
+            <div class="calendar-cell"><strong>3</strong><span class="calendar-dot bg-transparent"></span></div>
+            <div class="calendar-cell"><strong>4</strong><span class="calendar-dot bg-transparent"></span></div>
+            <div class="calendar-cell"><strong>5</strong><span class="calendar-dot bg-transparent"></span></div>
+            <div class="calendar-cell"><strong>6</strong><span class="calendar-dot bg-transparent"></span></div>
+            <div class="calendar-cell"><strong>7</strong><span class="calendar-dot bg-transparent"></span></div>
+            <div class="calendar-cell"><strong>8</strong><span class="calendar-dot bg-transparent"></span></div>
+            <div class="calendar-cell"><strong>9</strong><span class="calendar-dot bg-transparent"></span></div>
+            <div class="calendar-cell"><strong>10</strong><span class="calendar-dot bg-transparent"></span></div>
+            <div class="calendar-cell"><strong>11</strong><span class="calendar-dot bg-transparent"></span></div>
+            <div class="calendar-cell"><strong>12</strong><span class="calendar-dot bg-transparent"></span></div>
+            <div class="calendar-cell"><strong>13</strong><span class="calendar-dot bg-transparent"></span></div>
+            <div class="calendar-cell"><strong>14</strong><span class="calendar-dot bg-transparent"></span></div>
+            <div class="calendar-cell"><strong>15</strong><span class="calendar-dot bg-transparent"></span></div>
+            <div class="calendar-cell"><strong>16</strong><span class="calendar-dot bg-transparent"></span></div>
+            <div class="calendar-cell"><strong>17</strong><span class="calendar-dot bg-transparent"></span></div>
+            <div class="calendar-cell"><strong>18</strong><span class="calendar-dot bg-transparent"></span></div>
+            <div class="calendar-cell"><strong>19</strong><span class="calendar-dot bg-transparent"></span></div>
+            <div class="calendar-cell"><strong>20</strong><span class="calendar-dot bg-transparent"></span></div>
+            <div class="calendar-cell"><strong>21</strong><span class="calendar-dot bg-transparent"></span></div>
+            <div class="calendar-cell"><strong>22</strong><span class="calendar-dot bg-transparent"></span></div>
+            <div class="calendar-cell"><strong>23</strong><span class="calendar-dot bg-transparent"></span></div>
+            <div class="calendar-cell"><strong>24</strong><span class="calendar-dot bg-transparent"></span></div>
+            <div class="calendar-cell"><strong>25</strong><span class="calendar-dot bg-transparent"></span></div>
+            <div class="calendar-cell"><strong>26</strong><span class="calendar-dot bg-transparent"></span></div>
+            <div class="calendar-cell"><strong>27</strong><span class="calendar-dot bg-transparent"></span></div>
+            <div class="calendar-cell"><strong>28</strong><span class="calendar-dot bg-transparent"></span></div>
+            <div class="calendar-cell"><strong>29</strong><span class="calendar-dot bg-transparent"></span></div>
+            <div class="calendar-cell"><strong>30</strong><span class="calendar-dot bg-transparent"></span></div>
+            <div class="calendar-cell"><strong>31</strong><span class="calendar-dot bg-transparent"></span></div>
+            <div class="calendar-cell"><strong>1</strong><span class="calendar-dot bg-transparent"></span></div>
+          </section>
+
+          <div class="list-card mt-4">
+            <div class="section-head">
+              <div>
+                <p class="eyebrow">当月重点</p>
+                <h3 class="card-title">5 月 4 日安排</h3>
+              </div>
+              <span class="small-badge">0 条事件</span>
+            </div>
+            <div class="task-list"></div>
+            <div class="empty-card mt-4">
+              <div class="empty-icon"><i class="fa-regular fa-calendar-check"></i></div>
+              <div>
+                <h3 class="card-title">当日暂无安排</h3>
+                <p class="muted">点击日期即可添加新的日程事件。</p>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <nav class="bottom-nav" role="navigation" aria-label="主导航">
+        <a class="nav-item" href="./todo.html"><i class="fa-solid fa-list-check"></i><span>待办</span></a>
+        <a class="nav-item active" href="./calendar.html" aria-current="page"><i class="fa-regular fa-calendar"></i><span>日历</span></a>
+        <a class="nav-item" href="./quadrant.html"><i class="fa-solid fa-border-all"></i><span>四象限</span></a>
+        <a class="nav-item" href="./stats.html"><i class="fa-solid fa-chart-line"></i><span>统计</span></a>
+        <a class="nav-item" href="./profile.html"><i class="fa-regular fa-user"></i><span>我的</span></a>
+      </nav>
+    </div>
+
+    <button class="fab" id="fab-add" aria-label="新建任务"><i class="fa-solid fa-plus"></i></button>
   </body>
 </html>

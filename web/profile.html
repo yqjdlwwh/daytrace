@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>我的 - 日程应用原型</title>
+    <title>我的 - 日迹 DayTrace</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;800&display=swap" rel="stylesheet" />
@@ -12,107 +12,154 @@
     <link rel="stylesheet" href="./prototype.css" />
     <script type="module" src="./prototype.js"></script>
   </head>
-  <body class="prototype-body">
+  <body>
     <a class="skip-link" href="#main-content">跳到主要内容</a>
-    <main class="page-wrap">
-      <div class="phone-grid">
-        <section class="phone">
-          <div class="screen" id="main-content">
-            <div class="statusbar">
-              <span>9:41</span>
-              <span><i class="fa-solid fa-signal"></i> <i class="fa-solid fa-wifi"></i> <i class="fa-solid fa-battery-three-quarters"></i></span>
+    <div class="app-layout">
+      <aside class="sidebar" role="navigation" aria-label="主导航">
+        <div class="sidebar-brand">日迹</div>
+        <a class="nav-item" href="./todo.html"><i class="fa-solid fa-list-check"></i>待办</a>
+        <a class="nav-item" href="./calendar.html"><i class="fa-regular fa-calendar"></i>日历</a>
+        <a class="nav-item" href="./quadrant.html"><i class="fa-solid fa-border-all"></i>四象限</a>
+        <a class="nav-item" href="./stats.html"><i class="fa-solid fa-chart-line"></i>统计</a>
+        <a class="nav-item active" href="./profile.html" aria-current="page"><i class="fa-regular fa-user"></i>我的</a>
+      </aside>
+
+      <main class="content-area" id="main-content">
+        <header class="page-header">
+          <p class="eyebrow">偏好与管理</p>
+          <h1>我的</h1>
+          <p class="subtitle">沉淀习惯、设置偏好和管理分类。</p>
+        </header>
+
+        <section class="profile-hero">
+          <div class="flex items-end gap-4 text-white">
+            <div class="avatar">?</div>
+            <div>
+              <h3 class="card-title text-white">未登录</h3>
+              <p class="m-0 text-white/80">把日程变成可持续的生活节奏</p>
             </div>
-            <div class="topbar">
-              <div>
-                <p class="eyebrow">偏好与管理</p>
-                <h1 class="screen-title">我的</h1>
-                <p class="screen-subtitle">沉淀习惯、设置偏好和管理分类。</p>
-              </div>
-              <div class="icon-pills">
-                <a class="icon-pill" href="./index.html" aria-label="返回原型总览"><i class="fa-solid fa-house"></i></a>
-                <button class="icon-pill" aria-label="编辑个人资料" data-toast="个人资料编辑暂为占位"><i class="fa-regular fa-pen-to-square"></i></button>
-              </div>
-            </div>
-
-            <section class="profile-hero mt-4">
-              <div class="flex items-end gap-4 text-white">
-                <div class="avatar">?</div>
-                <div>
-                  <h3 class="card-title text-white">未登录</h3>
-                  <p class="m-0 text-white/80">把日程变成可持续的生活节奏</p>
-                </div>
-              </div>
-            </section>
-
-            <section class="section-stack mt-4">
-              <div class="profile-card">
-                <div class="section-head">
-                  <div>
-                    <p class="eyebrow">界面偏好</p>
-                    <h3 class="card-title">外观与交互</h3>
-                  </div>
-                </div>
-                <div class="settings-list">
-                  <div class="setting-row">
-                    <div><h4>默认首页</h4><p>待办</p></div>
-                    <span class="small-badge">已开启</span>
-                  </div>
-                  <div class="setting-row">
-                    <div><h4>周起始日</h4><p>星期一</p></div>
-                    <span class="small-badge">系统同步</span>
-                  </div>
-                  <div class="setting-row">
-                    <div><h4>提醒震动</h4><p>关键任务会触发更强反馈</p></div>
-                    <span class="switch"></span>
-                  </div>
-                </div>
-              </div>
-
-              <div class="profile-card">
-                <div class="section-head">
-                  <div>
-                    <p class="eyebrow">数据与分类</p>
-                    <h3 class="card-title">继续管理</h3>
-                  </div>
-                </div>
-                <div class="task-list">
-                  <a class="task-card" href="./categories.html">
-                    <span class="task-accent" style="background: var(--purple)"></span>
-                    <div><h4>分类管理</h4><p>维护自定义分类及颜色。</p></div>
-                    <i class="fa-solid fa-chevron-right text-slate-400 mt-2"></i>
-                  </a>
-                  <div class="task-card">
-                    <span class="task-accent" style="background: var(--green)"></span>
-                    <div><h4>云同步状态</h4><p>当前为本地原型模式，后续将接入云端。</p></div>
-                    <span class="small-badge">本地模式</span>
-                  </div>
-                  <div class="task-card">
-                    <span class="task-accent" style="background: var(--blue)"></span>
-                    <div><h4>导出数据</h4><p>用于备份和迁移，当前按钮仅作展示。</p></div>
-                    <button class="small-badge" data-toast="导出能力暂未接入">导出</button>
-                  </div>
-                </div>
-              </div>
-
-              <div class="empty-card">
-                <div class="empty-icon"><i class="fa-regular fa-folder-open"></i></div>
-                <div>
-                  <h3 class="card-title">云端工作区尚未启用</h3>
-                  <p class="muted">当前原型保持本地模式，后续接入真实账号体系后再扩展团队与同步能力。</p>
-                </div>
-              </div>
-            </section>
-
-            <nav class="dock">
-              <a class="tab-item" href="./todo.html"><i class="fa-solid fa-list-check"></i><span>待办</span></a>
-              <a class="tab-item" href="./calendar.html"><i class="fa-regular fa-calendar"></i><span>日历</span></a>
-              <a class="tab-item" href="./quadrant.html"><i class="fa-solid fa-border-all"></i><span>四象限</span></a>
-              <a class="tab-item" href="./stats.html"><i class="fa-solid fa-chart-line"></i><span>统计</span></a>
-              <a class="tab-item active" href="./profile.html" aria-current="page"><i class="fa-regular fa-user"></i><span>我的</span></a>
-            </nav>
           </div>
         </section>
-      </div>
-    </main>
+
+        <div class="view-toggle mt-4" data-toggle-group="profile-tab">
+          <button class="segment-button active" data-toggle-target="me">我的</button>
+          <button class="segment-button" data-toggle-target="categories">分类管理</button>
+        </div>
+
+        <section class="section-stack" data-toggle-panel="profile-tab" data-toggle-value="me">
+          <div class="profile-card">
+            <div class="section-head">
+              <div>
+                <p class="eyebrow">界面偏好</p>
+                <h3 class="card-title">外观与交互</h3>
+              </div>
+            </div>
+            <div class="settings-list">
+              <div class="setting-row">
+                <div><h4>默认首页</h4><p>待办</p></div>
+                <span class="small-badge">已开启</span>
+              </div>
+              <div class="setting-row">
+                <div><h4>周起始日</h4><p>星期一</p></div>
+                <span class="small-badge">系统同步</span>
+              </div>
+              <div class="setting-row">
+                <div><h4>提醒震动</h4><p>关键任务会触发更强反馈</p></div>
+                <span class="switch"></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="profile-card">
+            <div class="section-head">
+              <div>
+                <p class="eyebrow">数据与分类</p>
+                <h3 class="card-title">继续管理</h3>
+              </div>
+            </div>
+            <div class="task-list">
+              <button class="task-card" data-toggle-target="categories" data-toggle-group="profile-tab" data-switch-tab>
+                <span class="task-accent" style="background: var(--purple)"></span>
+                <div><h4>分类管理</h4><p>维护自定义分类及颜色。</p></div>
+                <i class="fa-solid fa-chevron-right text-slate-400 mt-2"></i>
+              </button>
+              <div class="task-card">
+                <span class="task-accent" style="background: var(--green)"></span>
+                <div><h4>云同步状态</h4><p>当前为本地原型模式，后续将接入云端。</p></div>
+                <span class="small-badge">本地模式</span>
+              </div>
+              <div class="task-card">
+                <span class="task-accent" style="background: var(--blue)"></span>
+                <div><h4>导出数据</h4><p>用于备份和迁移，当前按钮仅作展示。</p></div>
+                <button class="small-badge" data-toast="导出能力暂未接入">导出</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="empty-card">
+            <div class="empty-icon"><i class="fa-regular fa-folder-open"></i></div>
+            <div>
+              <h3 class="card-title">云端工作区尚未启用</h3>
+              <p class="muted">当前原型保持本地模式，后续接入真实账号体系后再扩展团队与同步能力。</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="section-stack" data-toggle-panel="profile-tab" data-toggle-value="categories" hidden>
+          <div class="profile-card">
+            <div class="section-head">
+              <div>
+                <p class="eyebrow">当前分类</p>
+                <h3 class="card-title">分类列表</h3>
+              </div>
+              <span class="small-badge">可扩展</span>
+            </div>
+            <div class="category-list mt-3"></div>
+            <div class="empty-card mt-4">
+              <div class="empty-icon"><i class="fa-solid fa-tags"></i></div>
+              <div>
+                <h3 class="card-title">还没有分类</h3>
+                <p class="muted">在下方快速添加第一个分类，为后续任务归类做准备。</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="profile-card">
+            <div class="section-head">
+              <div>
+                <p class="eyebrow">新建分类</p>
+                <h3 class="card-title">快速添加</h3>
+              </div>
+            </div>
+            <div class="form-grid mt-4">
+              <label class="form-field">
+                <span class="field-label">分类名称</span>
+                <input class="input" placeholder="例如：副业" />
+              </label>
+              <div class="form-field">
+                <span class="field-label">选择颜色</span>
+                <div class="color-palette">
+                  <button class="color-dot" style="background: var(--blue)" data-toast="选择湖蓝"></button>
+                  <button class="color-dot" style="background: var(--green)" data-toast="选择青绿"></button>
+                  <button class="color-dot" style="background: var(--orange)" data-toast="选择珊瑚橙"></button>
+                  <button class="color-dot" style="background: var(--purple)" data-toast="选择葡萄紫"></button>
+                </div>
+              </div>
+              <button class="button-primary" data-toast="分类已创建为原型示意">创建分类</button>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <nav class="bottom-nav" role="navigation" aria-label="主导航">
+        <a class="nav-item" href="./todo.html"><i class="fa-solid fa-list-check"></i><span>待办</span></a>
+        <a class="nav-item" href="./calendar.html"><i class="fa-regular fa-calendar"></i><span>日历</span></a>
+        <a class="nav-item" href="./quadrant.html"><i class="fa-solid fa-border-all"></i><span>四象限</span></a>
+        <a class="nav-item" href="./stats.html"><i class="fa-solid fa-chart-line"></i><span>统计</span></a>
+        <a class="nav-item active" href="./profile.html" aria-current="page"><i class="fa-regular fa-user"></i><span>我的</span></a>
+      </nav>
+    </div>
+
+    <button class="fab" id="fab-add" aria-label="新建任务"><i class="fa-solid fa-plus"></i></button>
   </body>
 </html>

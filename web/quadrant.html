@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>四象限 - 日程应用原型</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="./prototype.css" />
+    <script type="module" src="./prototype.js"></script>
+  </head>
+  <body class="prototype-body">
+    <a class="skip-link" href="#main-content">跳到主要内容</a>
+    <main class="page-wrap">
+      <div class="phone-grid">
+        <section class="phone">
+          <div class="screen dark" id="main-content">
+            <div class="statusbar">
+              <span>9:41</span>
+              <span><i class="fa-solid fa-signal"></i> <i class="fa-solid fa-wifi"></i> <i class="fa-solid fa-battery-three-quarters"></i></span>
+            </div>
+            <div class="topbar">
+              <div>
+                <p class="eyebrow" style="color: #86d9ff">策略视角</p>
+                <h1 class="screen-title">四象限</h1>
+                <p class="screen-subtitle">更适合做优先级判断，而不是简单堆列表。</p>
+              </div>
+              <div class="icon-pills">
+                <a class="icon-pill" href="./index.html" aria-label="返回原型总览"><i class="fa-solid fa-house"></i></a>
+                <button class="icon-pill" aria-label="调整四象限任务位置" data-toast="拖拽能力在真实版本中实现"><i class="fa-solid fa-up-down-left-right"></i></button>
+              </div>
+            </div>
+
+            <section class="quad-grid mt-4">
+              <article class="quad-card orange">
+                <div>
+                  <p class="eyebrow" style="color: #f8c1a9">Q1</p>
+                  <h3 class="card-title">重要且紧急</h3>
+                  <p class="section-note">先完成，避免拖延继续放大风险。</p>
+                </div>
+                <span class="small-badge">0 项任务</span>
+              </article>
+              <article class="quad-card green">
+                <div>
+                  <p class="eyebrow" style="color: #bff0d8">Q2</p>
+                  <h3 class="card-title">重要不紧急</h3>
+                  <p class="section-note">决定长期质量，适合排进固定时间块。</p>
+                </div>
+                <span class="small-badge">0 项任务</span>
+              </article>
+              <article class="quad-card blue">
+                <div>
+                  <p class="eyebrow" style="color: #bae1ff">Q3</p>
+                  <h3 class="card-title">紧急不重要</h3>
+                  <p class="section-note">尽量快做快清，避免抢占主任务能量。</p>
+                </div>
+                <span class="small-badge">0 项任务</span>
+              </article>
+              <article class="quad-card pink">
+                <div>
+                  <p class="eyebrow" style="color: #ffc5d2">Q4</p>
+                  <h3 class="card-title">不重要不紧急</h3>
+                  <p class="section-note">延后处理，必要时直接删掉。</p>
+                </div>
+                <span class="small-badge">0 项任务</span>
+              </article>
+            </section>
+
+            <section class="list-card mt-4">
+              <div class="section-head">
+                <div>
+                  <p class="eyebrow" style="color: #86d9ff">当前建议</p>
+                  <h3 class="card-title">今天先推进 Q1 与 Q2</h3>
+                </div>
+                <a class="small-badge" href="./editor.html">编辑任务</a>
+              </div>
+              <div class="task-list"></div>
+              <div class="empty-card mt-4">
+                <div class="empty-icon"><i class="fa-regular fa-compass"></i></div>
+                <div>
+                  <h3 class="card-title">当前象限暂无任务</h3>
+                  <p class="muted">新建任务后，系统会自动按优先级分配到对应象限。</p>
+                </div>
+              </div>
+            </section>
+
+            <nav class="dock">
+              <a class="tab-item" href="./todo.html"><i class="fa-solid fa-list-check"></i><span>待办</span></a>
+              <a class="tab-item" href="./calendar.html"><i class="fa-regular fa-calendar"></i><span>日历</span></a>
+              <a class="tab-item active" href="./quadrant.html" aria-current="page"><i class="fa-solid fa-border-all"></i><span>四象限</span></a>
+              <a class="tab-item" href="./stats.html"><i class="fa-solid fa-chart-line"></i><span>统计</span></a>
+              <a class="tab-item" href="./profile.html"><i class="fa-regular fa-user"></i><span>我的</span></a>
+            </nav>
+          </div>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>

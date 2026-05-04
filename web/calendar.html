@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>日历 - 日程应用原型</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="./prototype.css" />
+    <script type="module" src="./prototype.js"></script>
+  </head>
+  <body class="prototype-body">
+    <a class="skip-link" href="#main-content">跳到主要内容</a>
+    <main class="page-wrap">
+      <div class="phone-grid">
+        <section class="phone">
+          <div class="screen" id="main-content">
+            <div class="statusbar">
+              <span>9:41</span>
+              <span><i class="fa-solid fa-signal"></i> <i class="fa-solid fa-wifi"></i> <i class="fa-solid fa-battery-three-quarters"></i></span>
+            </div>
+            <div class="topbar">
+              <div>
+                <p class="eyebrow">时间维度</p>
+                <h1 class="screen-title">日历</h1>
+                <p class="screen-subtitle">把任务放回时间线上，安排会更稳。</p>
+              </div>
+              <div class="icon-pills">
+                <a class="icon-pill" href="./index.html" aria-label="返回原型总览"><i class="fa-solid fa-house"></i></a>
+                <a class="icon-pill" href="./editor.html" aria-label="新建日程"><i class="fa-solid fa-plus"></i></a>
+              </div>
+            </div>
+
+            <div class="chip-group mt-4">
+              <a class="tab-link active" href="./calendar.html">总览</a>
+              <a class="tab-link" href="./week.html">周视图</a>
+              <a class="tab-link" href="./month.html">月视图</a>
+            </div>
+
+            <section class="section-stack mt-4">
+              <div class="metric-row">
+                <div class="metric-card"><span class="muted">今日安排</span><strong>0</strong></div>
+                <div class="metric-card"><span class="muted">会议时长</span><strong>0h</strong></div>
+                <div class="metric-card"><span class="muted">空档时间</span><strong>—</strong></div>
+              </div>
+
+              <div class="grid-card">
+                <div class="calendar-head">
+                  <div>
+                    <p class="eyebrow">本周入口</p>
+                    <h3 class="card-title">4 月第 1 周</h3>
+                  </div>
+                  <span class="small-badge">周五，4 月 3 日</span>
+                </div>
+                <div class="grid grid-cols-7 gap-2 text-center text-xs text-slate-500 mt-3">
+                  <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>
+                </div>
+                <div class="grid grid-cols-7 gap-2 mt-3">
+                  <div class="rounded-2xl bg-white/70 border border-white/70 p-2 text-center">31</div>
+                  <div class="rounded-2xl bg-white/70 border border-white/70 p-2 text-center">1</div>
+                  <div class="rounded-2xl bg-white/70 border border-white/70 p-2 text-center">2</div>
+                  <div class="rounded-2xl bg-white/70 border border-white/70 p-2 text-center">3</div>
+                  <div class="rounded-2xl bg-sky-100/80 border border-white/80 p-2 text-center font-bold text-sky-700">4</div>
+                  <div class="rounded-2xl bg-white/70 border border-white/70 p-2 text-center">5</div>
+                  <div class="rounded-2xl bg-white/70 border border-white/70 p-2 text-center">6</div>
+                </div>
+                <p class="calendar-legend mt-3">今天暂无安排。点击日期即可新建任务，或进入周视图、月视图查看更细布局。</p>
+              </div>
+
+              <div class="list-card">
+                <div class="section-head">
+                  <div>
+                    <p class="eyebrow">快速入口</p>
+                    <h3 class="card-title">按场景继续浏览</h3>
+                  </div>
+                </div>
+                <div class="task-list">
+                  <a class="task-card" href="./week.html">
+                    <span class="task-accent" style="background: var(--blue)"></span>
+                    <div>
+                      <h4>周视图</h4>
+                      <p>更适合看一周节奏、会议块和时间轴。</p>
+                    </div>
+                    <i class="fa-solid fa-chevron-right text-slate-400 mt-2"></i>
+                  </a>
+                  <a class="task-card" href="./month.html">
+                    <span class="task-accent" style="background: var(--green)"></span>
+                    <div>
+                      <h4>月视图</h4>
+                      <p>查看整月密度、颜色标记和日期高亮。</p>
+                    </div>
+                    <i class="fa-solid fa-chevron-right text-slate-400 mt-2"></i>
+                  </a>
+                  <a class="task-card" href="./editor.html">
+                    <span class="task-accent" style="background: var(--orange)"></span>
+                    <div>
+                      <h4>新建日程</h4>
+                      <p>从日历视角直接创建任务或事件。</p>
+                    </div>
+                    <i class="fa-solid fa-chevron-right text-slate-400 mt-2"></i>
+                  </a>
+                </div>
+              </div>
+
+              <div class="empty-card">
+                <div class="empty-icon"><i class="fa-regular fa-calendar-xmark"></i></div>
+                <div>
+                  <h3 class="card-title">4 月 6 日暂时没有安排</h3>
+                  <p class="muted">保留无任务日期的清爽感，也方便用户主动补充有价值的计划。</p>
+                </div>
+              </div>
+            </section>
+
+            <nav class="dock">
+              <a class="tab-item" href="./todo.html"><i class="fa-solid fa-list-check"></i><span>待办</span></a>
+              <a class="tab-item active" href="./calendar.html" aria-current="page"><i class="fa-regular fa-calendar"></i><span>日历</span></a>
+              <a class="tab-item" href="./quadrant.html"><i class="fa-solid fa-border-all"></i><span>四象限</span></a>
+              <a class="tab-item" href="./stats.html"><i class="fa-solid fa-chart-line"></i><span>统计</span></a>
+              <a class="tab-item" href="./profile.html"><i class="fa-regular fa-user"></i><span>我的</span></a>
+            </nav>
+          </div>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>

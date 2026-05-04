@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>我的 - 日程应用原型</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="./prototype.css" />
+    <script type="module" src="./prototype.js"></script>
+  </head>
+  <body class="prototype-body">
+    <a class="skip-link" href="#main-content">跳到主要内容</a>
+    <main class="page-wrap">
+      <div class="phone-grid">
+        <section class="phone">
+          <div class="screen" id="main-content">
+            <div class="statusbar">
+              <span>9:41</span>
+              <span><i class="fa-solid fa-signal"></i> <i class="fa-solid fa-wifi"></i> <i class="fa-solid fa-battery-three-quarters"></i></span>
+            </div>
+            <div class="topbar">
+              <div>
+                <p class="eyebrow">偏好与管理</p>
+                <h1 class="screen-title">我的</h1>
+                <p class="screen-subtitle">沉淀习惯、设置偏好和管理分类。</p>
+              </div>
+              <div class="icon-pills">
+                <a class="icon-pill" href="./index.html" aria-label="返回原型总览"><i class="fa-solid fa-house"></i></a>
+                <button class="icon-pill" aria-label="编辑个人资料" data-toast="个人资料编辑暂为占位"><i class="fa-regular fa-pen-to-square"></i></button>
+              </div>
+            </div>
+
+            <section class="profile-hero mt-4">
+              <div class="flex items-end gap-4 text-white">
+                <div class="avatar">?</div>
+                <div>
+                  <h3 class="card-title text-white">未登录</h3>
+                  <p class="m-0 text-white/80">把日程变成可持续的生活节奏</p>
+                </div>
+              </div>
+            </section>
+
+            <section class="section-stack mt-4">
+              <div class="profile-card">
+                <div class="section-head">
+                  <div>
+                    <p class="eyebrow">界面偏好</p>
+                    <h3 class="card-title">外观与交互</h3>
+                  </div>
+                </div>
+                <div class="settings-list">
+                  <div class="setting-row">
+                    <div><h4>默认首页</h4><p>待办</p></div>
+                    <span class="small-badge">已开启</span>
+                  </div>
+                  <div class="setting-row">
+                    <div><h4>周起始日</h4><p>星期一</p></div>
+                    <span class="small-badge">系统同步</span>
+                  </div>
+                  <div class="setting-row">
+                    <div><h4>提醒震动</h4><p>关键任务会触发更强反馈</p></div>
+                    <span class="switch"></span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="profile-card">
+                <div class="section-head">
+                  <div>
+                    <p class="eyebrow">数据与分类</p>
+                    <h3 class="card-title">继续管理</h3>
+                  </div>
+                </div>
+                <div class="task-list">
+                  <a class="task-card" href="./categories.html">
+                    <span class="task-accent" style="background: var(--purple)"></span>
+                    <div><h4>分类管理</h4><p>维护自定义分类及颜色。</p></div>
+                    <i class="fa-solid fa-chevron-right text-slate-400 mt-2"></i>
+                  </a>
+                  <div class="task-card">
+                    <span class="task-accent" style="background: var(--green)"></span>
+                    <div><h4>云同步状态</h4><p>当前为本地原型模式，后续将接入云端。</p></div>
+                    <span class="small-badge">本地模式</span>
+                  </div>
+                  <div class="task-card">
+                    <span class="task-accent" style="background: var(--blue)"></span>
+                    <div><h4>导出数据</h4><p>用于备份和迁移，当前按钮仅作展示。</p></div>
+                    <button class="small-badge" data-toast="导出能力暂未接入">导出</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="empty-card">
+                <div class="empty-icon"><i class="fa-regular fa-folder-open"></i></div>
+                <div>
+                  <h3 class="card-title">云端工作区尚未启用</h3>
+                  <p class="muted">当前原型保持本地模式，后续接入真实账号体系后再扩展团队与同步能力。</p>
+                </div>
+              </div>
+            </section>
+
+            <nav class="dock">
+              <a class="tab-item" href="./todo.html"><i class="fa-solid fa-list-check"></i><span>待办</span></a>
+              <a class="tab-item" href="./calendar.html"><i class="fa-regular fa-calendar"></i><span>日历</span></a>
+              <a class="tab-item" href="./quadrant.html"><i class="fa-solid fa-border-all"></i><span>四象限</span></a>
+              <a class="tab-item" href="./stats.html"><i class="fa-solid fa-chart-line"></i><span>统计</span></a>
+              <a class="tab-item active" href="./profile.html" aria-current="page"><i class="fa-regular fa-user"></i><span>我的</span></a>
+            </nav>
+          </div>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>

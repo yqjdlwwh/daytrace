@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>统计 - 日程应用原型</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="./prototype.css" />
+    <script type="module" src="./prototype.js"></script>
+  </head>
+  <body class="prototype-body">
+    <a class="skip-link" href="#main-content">跳到主要内容</a>
+    <main class="page-wrap">
+      <div class="phone-grid">
+        <section class="phone">
+          <div class="screen" id="main-content">
+            <div class="statusbar">
+              <span>9:41</span>
+              <span><i class="fa-solid fa-signal"></i> <i class="fa-solid fa-wifi"></i> <i class="fa-solid fa-battery-three-quarters"></i></span>
+            </div>
+            <div class="topbar">
+              <div>
+                <p class="eyebrow">趋势与结果</p>
+                <h1 class="screen-title">统计</h1>
+                <p class="screen-subtitle">用更轻的图表展示进展，而不是做沉重的数据后台。</p>
+              </div>
+              <div class="icon-pills">
+                <a class="icon-pill" href="./index.html" aria-label="返回原型总览"><i class="fa-solid fa-house"></i></a>
+                <button class="icon-pill" aria-label="导出统计数据" data-toast="导出能力将在后续真实产品中接入"><i class="fa-solid fa-download"></i></button>
+              </div>
+            </div>
+
+            <section class="section-stack mt-4">
+              <div class="metric-row">
+                <div class="metric-card"><span class="muted">本周完成</span><strong>0</strong></div>
+                <div class="metric-card"><span class="muted">完成率</span><strong>0%</strong></div>
+                <div class="metric-card"><span class="muted">连续天数</span><strong>0</strong></div>
+              </div>
+
+              <div class="chart-card">
+                <div class="section-head">
+                  <div>
+                    <p class="eyebrow">近 7 天趋势</p>
+                    <h3 class="card-title">任务完成节奏</h3>
+                  </div>
+                  <span class="small-badge">周视角</span>
+                </div>
+                <div class="bar-chart mt-4">
+                  <div class="bar" style="height: 4px"></div>
+                  <div class="bar" style="height: 4px"></div>
+                  <div class="bar" style="height: 4px"></div>
+                  <div class="bar" style="height: 4px"></div>
+                  <div class="bar" style="height: 4px"></div>
+                  <div class="bar" style="height: 4px"></div>
+                  <div class="bar" style="height: 4px"></div>
+                </div>
+              </div>
+
+              <div class="chart-card">
+                <div class="section-head">
+                  <div>
+                    <p class="eyebrow">分类分布</p>
+                    <h3 class="card-title">任务分类占比</h3>
+                  </div>
+                </div>
+                <div class="distribution-item mt-4">
+                  <div class="section-head"><span>工作</span><strong>0%</strong></div>
+                  <div class="distribution-track"><div class="distribution-fill" style="width: 0%; background: var(--blue)"></div></div>
+                </div>
+                <div class="distribution-item mt-3">
+                  <div class="section-head"><span>生活</span><strong>0%</strong></div>
+                  <div class="distribution-track"><div class="distribution-fill" style="width: 0%; background: var(--orange)"></div></div>
+                </div>
+                <div class="distribution-item mt-3">
+                  <div class="section-head"><span>学习</span><strong>0%</strong></div>
+                  <div class="distribution-track"><div class="distribution-fill" style="width: 0%; background: var(--purple)"></div></div>
+                </div>
+                <div class="distribution-item mt-3">
+                  <div class="section-head"><span>健康</span><strong>0%</strong></div>
+                  <div class="distribution-track"><div class="distribution-fill" style="width: 0%; background: var(--green)"></div></div>
+                </div>
+              </div>
+
+              <div class="skeleton-card">
+                <p class="eyebrow">加载态预览</p>
+                <div class="skeleton-line short"></div>
+                <div class="skeleton-line mid"></div>
+                <div class="skeleton-line tall"></div>
+              </div>
+            </section>
+
+            <nav class="dock">
+              <a class="tab-item" href="./todo.html"><i class="fa-solid fa-list-check"></i><span>待办</span></a>
+              <a class="tab-item" href="./calendar.html"><i class="fa-regular fa-calendar"></i><span>日历</span></a>
+              <a class="tab-item" href="./quadrant.html"><i class="fa-solid fa-border-all"></i><span>四象限</span></a>
+              <a class="tab-item active" href="./stats.html" aria-current="page"><i class="fa-solid fa-chart-line"></i><span>统计</span></a>
+              <a class="tab-item" href="./profile.html"><i class="fa-regular fa-user"></i><span>我的</span></a>
+            </nav>
+          </div>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>

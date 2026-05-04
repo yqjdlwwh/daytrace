@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>日迹 DayTrace</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="./prototype.css" />
+    <script type="module" src="./prototype.js"></script>
+  </head>
+  <body class="prototype-body">
+    <a class="skip-link" href="#main-content">跳到主要内容</a>
+    <main class="page-wrap" id="main-content">
+      <section class="hero-panel premium">
+        <div class="hero-row">
+          <div class="hero-copy">
+            <span class="premium-ribbon"><i class="fa-solid fa-sparkles"></i> 日迹 DayTrace</span>
+            <p class="eyebrow mt-4">记录每日轨迹</p>
+            <h1>把时间过成 <span class="gradient-text">有迹可循</span> 的日子</h1>
+            <p>
+              日迹是一款轻量的个人日程管理工具。它以莫兰迪色系的柔和视觉、
+              清晰的层次与舒缓的节奏，帮你把待办、日历和优先级收拢到同一块面板里。
+            </p>
+            <div class="hero-actions">
+              <a class="button-primary" href="./todo.html">进入待办</a>
+              <a class="button-secondary" href="./editor.html">新建任务</a>
+            </div>
+            <div class="hero-kpis">
+              <div class="hero-kpi">
+                <span class="muted">产品愿景</span>
+                <strong>有迹可循</strong>
+              </div>
+              <div class="hero-kpi">
+                <span class="muted">视觉风格</span>
+                <strong>莫兰迪色系</strong>
+              </div>
+              <div class="hero-kpi">
+                <span class="muted">当前状态</span>
+                <strong>MVP 开发中</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="hero-highlight">
+            <div class="device-showcase">
+              <div class="showcase-phone tertiary">
+                <div class="showcase-screen dark">
+                  <div class="showcase-notch"></div>
+                  <div class="showcase-grid">
+                    <div class="showcase-cell"></div>
+                    <div class="showcase-cell"></div>
+                    <div class="showcase-cell"></div>
+                    <div class="showcase-cell"></div>
+                  </div>
+                </div>
+              </div>
+              <div class="showcase-phone secondary">
+                <div class="showcase-screen">
+                  <div class="showcase-notch"></div>
+                  <div class="showcase-list">
+                    <div class="showcase-row"></div>
+                    <div class="showcase-row"></div>
+                    <div class="showcase-row"></div>
+                    <div class="showcase-row"></div>
+                  </div>
+                </div>
+              </div>
+              <div class="showcase-phone primary">
+                <div class="showcase-screen">
+                  <div class="showcase-notch"></div>
+                  <div class="highlight-card">
+                    <p class="eyebrow">今日寄语</p>
+                    <div class="highlight-stat">日迹</div>
+                    <p class="muted">每一天，都是新的轨迹。</p>
+                  </div>
+                  <div class="highlight-card mt-3">
+                    <p class="eyebrow">品牌气质</p>
+                    <p class="muted">柔和、有序、轻盈，让时间管理成为一种日常美学。</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="floating-card premium mt-6">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow" style="color: rgba(190, 225, 255, 0.86)">核心模块</p>
+            <h2 class="card-title">这 4 个页面构成了日迹的核心体验</h2>
+          </div>
+          <span class="premium-badge"><i class="fa-solid fa-circle-play"></i> 适合直接演示</span>
+        </div>
+        <div class="premium-band mt-4">
+          <div class="premium-tile">
+            <strong>待办</strong>
+            <span class="muted">高频核心入口，记录每一天的任务轨迹。</span>
+          </div>
+          <div class="premium-tile">
+            <strong>日历</strong>
+            <span class="muted">时间维度的主视觉，决定产品的秩序感。</span>
+          </div>
+          <div class="premium-tile">
+            <strong>四象限</strong>
+            <span class="muted">从“任务清单”升级为“策略工具”。</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="home-grid">
+        <a class="mini-card" href="./todo.html">
+          <div class="mini-preview">
+            <div class="preview-pill"><i class="fa-solid fa-list-check"></i> 待办中心</div>
+            <div class="mini-block"><div class="mini-line"></div><div class="mini-line orange mt-3"></div></div>
+            <div class="mini-block"><div class="mini-line green"></div><div class="mini-line mt-3"></div></div>
+            <div class="mini-bars">
+              <div class="mini-bar" style="height: 56px"></div>
+              <div class="mini-bar" style="height: 40px"></div>
+              <div class="mini-bar" style="height: 62px"></div>
+              <div class="mini-bar" style="height: 28px"></div>
+            </div>
+          </div>
+          <div class="mini-copy">
+            <div>
+              <h2 class="mini-title">待办</h2>
+              <p>展示今日聚焦、分组任务卡片、筛选器和底部导航，是整个产品的主要工作入口。</p>
+            </div>
+            <div class="mini-actions">
+              <span class="tag"><i class="fa-regular fa-square-check"></i> 一级页面</span>
+              <span class="ghost-link">查看页面 <i class="fa-solid fa-arrow-right"></i></span>
+            </div>
+          </div>
+        </a>
+
+        <a class="mini-card" href="./calendar.html">
+          <div class="mini-preview">
+            <div class="preview-pill"><i class="fa-regular fa-calendar"></i> 日历入口</div>
+            <div class="grid grid-cols-3 gap-2">
+              <div class="mini-block h-14"></div>
+              <div class="mini-block h-14"></div>
+              <div class="mini-block h-14"></div>
+            </div>
+            <div class="grid grid-cols-7 gap-1">
+              <div class="mini-line h-10 rounded-2xl"></div>
+              <div class="mini-line h-10 rounded-2xl"></div>
+              <div class="mini-line orange h-10 rounded-2xl"></div>
+              <div class="mini-line green h-10 rounded-2xl"></div>
+              <div class="mini-line h-10 rounded-2xl"></div>
+              <div class="mini-line h-10 rounded-2xl"></div>
+              <div class="mini-line h-10 rounded-2xl"></div>
+            </div>
+          </div>
+          <div class="mini-copy">
+            <div>
+              <h2 class="mini-title">日历</h2>
+              <p>总览页聚合日、周、月视图入口，突出时间维度与任务标记，适合演示排期与切换逻辑。</p>
+            </div>
+            <div class="mini-actions">
+              <span class="tag"><i class="fa-solid fa-layer-group"></i> 多视图</span>
+              <span class="ghost-link">查看页面 <i class="fa-solid fa-arrow-right"></i></span>
+            </div>
+          </div>
+        </a>
+
+        <a class="mini-card" href="./week.html">
+          <div class="mini-preview">
+            <div class="preview-pill"><i class="fa-solid fa-table-columns"></i> 周计划</div>
+            <div class="space-y-2">
+              <div class="mini-block h-16"></div>
+              <div class="mini-block h-14"></div>
+              <div class="mini-block h-16"></div>
+            </div>
+          </div>
+          <div class="mini-copy">
+            <div>
+              <h2 class="mini-title">周视图</h2>
+              <p>聚焦一周内的重要安排、时间轴和会议块，更接近实际开发时的排版与卡片组织方式。</p>
+            </div>
+            <div class="mini-actions">
+              <span class="tag"><i class="fa-solid fa-clock"></i> 二级页面</span>
+              <span class="ghost-link">查看页面 <i class="fa-solid fa-arrow-right"></i></span>
+            </div>
+          </div>
+        </a>
+
+        <a class="mini-card" href="./month.html">
+          <div class="mini-preview">
+            <div class="preview-pill"><i class="fa-regular fa-calendar-days"></i> 月历</div>
+            <div class="grid grid-cols-7 gap-1">
+              <div class="mini-block h-12"></div><div class="mini-block h-12"></div><div class="mini-block h-12"></div><div class="mini-block h-12"></div><div class="mini-block h-12"></div><div class="mini-block h-12"></div><div class="mini-block h-12"></div>
+              <div class="mini-block h-12"></div><div class="mini-block h-12"></div><div class="mini-block h-12 bg-sky-100/70"></div><div class="mini-block h-12"></div><div class="mini-block h-12 bg-emerald-100/70"></div><div class="mini-block h-12"></div><div class="mini-block h-12 bg-orange-100/70"></div>
+            </div>
+          </div>
+          <div class="mini-copy">
+            <div>
+              <h2 class="mini-title">月视图</h2>
+              <p>采用完整网格日历，强调任务点位、当月摘要和日期高亮，方便评估空间密度与信息可读性。</p>
+            </div>
+            <div class="mini-actions">
+              <span class="tag"><i class="fa-solid fa-grid-2"></i> 二级页面</span>
+              <span class="ghost-link">查看页面 <i class="fa-solid fa-arrow-right"></i></span>
+            </div>
+          </div>
+        </a>
+
+        <a class="mini-card" href="./quadrant.html">
+          <div class="mini-preview dark">
+            <div class="preview-pill"><i class="fa-solid fa-border-all"></i> 四象限</div>
+            <div class="grid grid-cols-2 gap-2">
+              <div class="mini-block h-20"></div><div class="mini-block h-20"></div><div class="mini-block h-20"></div><div class="mini-block h-20"></div>
+            </div>
+          </div>
+          <div class="mini-copy">
+            <div>
+              <h2 class="mini-title">四象限</h2>
+              <p>用更具策略感的视觉呈现任务优先级，适合作为高价值任务整理和规划页面的设计参考。</p>
+            </div>
+            <div class="mini-actions">
+              <span class="tag"><i class="fa-solid fa-bolt"></i> 一级页面</span>
+              <span class="ghost-link">查看页面 <i class="fa-solid fa-arrow-right"></i></span>
+            </div>
+          </div>
+        </a>
+
+        <a class="mini-card" href="./stats.html">
+          <div class="mini-preview">
+            <div class="preview-pill"><i class="fa-solid fa-chart-line"></i> 统计面板</div>
+            <div class="mini-bars">
+              <div class="mini-bar" style="height: 50px"></div>
+              <div class="mini-bar" style="height: 68px"></div>
+              <div class="mini-bar" style="height: 42px"></div>
+              <div class="mini-bar" style="height: 58px"></div>
+            </div>
+            <div class="mini-block h-20"></div>
+          </div>
+          <div class="mini-copy">
+            <div>
+              <h2 class="mini-title">统计</h2>
+              <p>提供完成率、趋势、分类分布和连续专注天数等展示模块，保持轻量但足够有产品说服力。</p>
+            </div>
+            <div class="mini-actions">
+              <span class="tag"><i class="fa-solid fa-chart-pie"></i> 一级页面</span>
+              <span class="ghost-link">查看页面 <i class="fa-solid fa-arrow-right"></i></span>
+            </div>
+          </div>
+        </a>
+
+        <a class="mini-card" href="./profile.html">
+          <div class="mini-preview">
+            <div class="preview-pill"><i class="fa-regular fa-user"></i> 我的空间</div>
+            <div class="mini-block h-24 bg-slate-900/80"></div>
+            <div class="mini-block h-14"></div>
+            <div class="mini-block h-14"></div>
+          </div>
+          <div class="mini-copy">
+            <div>
+              <h2 class="mini-title">我的</h2>
+              <p>展示主题偏好、同步状态、分类管理和数据入口，让产品闭环更完整，也更接近真实 App 结构。</p>
+            </div>
+            <div class="mini-actions">
+              <span class="tag"><i class="fa-solid fa-sliders"></i> 一级页面</span>
+              <span class="ghost-link">查看页面 <i class="fa-solid fa-arrow-right"></i></span>
+            </div>
+          </div>
+        </a>
+
+        <a class="mini-card" href="./editor.html">
+          <div class="mini-preview">
+            <div class="preview-pill"><i class="fa-regular fa-pen-to-square"></i> 编辑任务</div>
+            <div class="space-y-2">
+              <div class="mini-block h-12"></div>
+              <div class="mini-block h-20"></div>
+              <div class="mini-block h-12"></div>
+              <div class="mini-block h-12 bg-sky-100/70"></div>
+            </div>
+          </div>
+          <div class="mini-copy">
+            <div>
+              <h2 class="mini-title">任务编辑</h2>
+              <p>包含标题、描述、分类、日期、颜色和优先级，是后续表单开发和数据字段梳理的关键参考页。</p>
+            </div>
+            <div class="mini-actions">
+              <span class="tag"><i class="fa-solid fa-pen-ruler"></i> 核心流程</span>
+              <span class="ghost-link">查看页面 <i class="fa-solid fa-arrow-right"></i></span>
+            </div>
+          </div>
+        </a>
+
+        <a class="mini-card" href="./categories.html">
+          <div class="mini-preview">
+            <div class="preview-pill"><i class="fa-solid fa-tags"></i> 分类管理</div>
+            <div class="space-y-2">
+              <div class="mini-block h-14"></div><div class="mini-block h-14"></div><div class="mini-block h-14"></div><div class="mini-block h-14"></div>
+            </div>
+          </div>
+          <div class="mini-copy">
+            <div>
+              <h2 class="mini-title">分类管理</h2>
+              <p>用于演示标签体系、颜色策略和设置入口，也是“我的”页向管理页跳转的重要一环。</p>
+            </div>
+            <div class="mini-actions">
+              <span class="tag"><i class="fa-solid fa-folder-tree"></i> 二级页面</span>
+              <span class="ghost-link">查看页面 <i class="fa-solid fa-arrow-right"></i></span>
+            </div>
+          </div>
+        </a>
+      </section>
+    </main>
+  </body>
+</html>

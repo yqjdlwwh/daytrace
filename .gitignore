@@ -1,0 +1,25 @@
+.gradle/
+.idea/
+local.properties
+.env
+build/
+app/build/
+captures/
+*.iml
+
+.vercel
+.claude/
+
+# SDK / toolchain
+android-sdk/
+tools/
+
+# Kotlin / Gradle caches
+.kotlin/
+
+# Node.js
+**/node_modules/
+web/dist/
+
+# Logs
+*.log

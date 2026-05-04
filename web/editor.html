@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>任务编辑 - 日程应用原型</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="./prototype.css" />
+    <script type="module" src="./prototype.js"></script>
+  </head>
+  <body class="prototype-body">
+    <a class="skip-link" href="#main-content">跳到主要内容</a>
+    <main class="page-wrap">
+      <div class="phone-grid">
+        <section class="phone">
+          <div class="screen" id="main-content">
+            <div class="statusbar">
+              <span>9:41</span>
+              <span><i class="fa-solid fa-signal"></i> <i class="fa-solid fa-wifi"></i> <i class="fa-solid fa-battery-three-quarters"></i></span>
+            </div>
+            <div class="topbar">
+              <div>
+                <p class="eyebrow">核心表单</p>
+                <h1 class="screen-title">编辑任务</h1>
+                <p class="screen-subtitle">用于创建或编辑任务，是后续真实功能开发的关键页面。</p>
+              </div>
+              <div class="icon-pills">
+                <a class="icon-pill" href="./todo.html" aria-label="返回待办"><i class="fa-solid fa-angle-left"></i></a>
+                <button class="icon-pill" aria-label="保存任务" data-toast="原型已保存为视觉示意"><i class="fa-regular fa-floppy-disk"></i></button>
+              </div>
+            </div>
+
+            <section class="editor-card mt-4">
+              <div class="section-head">
+                <div>
+                  <p class="eyebrow">任务信息</p>
+                  <h3 class="card-title">新建任务</h3>
+                </div>
+                <span class="small-badge">自动保存草稿</span>
+              </div>
+              <div class="form-grid mt-4">
+                <label class="form-field">
+                  <span class="field-label">标题</span>
+                  <input class="input" placeholder="输入任务标题" />
+                </label>
+                <label class="form-field">
+                  <span class="field-label">描述</span>
+                  <textarea class="textarea" placeholder="补充任务细节或注意事项"></textarea>
+                </label>
+                <label class="form-field">
+                  <span class="field-label">分类</span>
+                  <select class="select">
+                    <option>工作</option>
+                    <option>生活</option>
+                    <option>学习</option>
+                    <option>健康</option>
+                  </select>
+                </label>
+                <div class="form-inline">
+                  <label class="form-field">
+                    <span class="field-label">日期</span>
+                    <input class="input" placeholder="选择日期" />
+                  </label>
+                  <label class="form-field">
+                    <span class="field-label">时间</span>
+                    <input class="input" placeholder="选择时间" />
+                  </label>
+                </div>
+                <div class="form-field">
+                  <span class="field-label">优先级</span>
+                  <div class="chip-group">
+                    <button class="button-chip" data-toast="已设为重要">重要</button>
+                    <button class="button-chip" data-toast="已设为紧急">紧急</button>
+                    <button class="button-chip" data-toast="可在真实版本中配置重复规则">重复</button>
+                  </div>
+                </div>
+                <div class="form-field">
+                  <span class="field-label">颜色</span>
+                  <div class="color-palette">
+                    <button class="color-dot" style="background: var(--blue)" data-toast="已选择湖蓝"></button>
+                    <button class="color-dot" style="background: var(--green)" data-toast="已选择青绿"></button>
+                    <button class="color-dot" style="background: var(--orange)" data-toast="已选择珊瑚橙"></button>
+                    <button class="color-dot" style="background: var(--purple)" data-toast="已选择葡萄紫"></button>
+                    <button class="color-dot" style="background: var(--pink)" data-toast="已选择雾粉"></button>
+                  </div>
+                  <p class="field-note">当前原型以简洁展示为主，后续开发可以扩展为系统推荐色与手动覆盖双模式。</p>
+                </div>
+                <button class="button-primary" data-toast="原型保存成功">保存任务</button>
+              </div>
+            </section>
+
+            <section class="editor-card mt-4">
+              <div class="section-head">
+                <div>
+                  <p class="eyebrow">字段映射</p>
+                  <h3 class="card-title">开发参考</h3>
+                </div>
+              </div>
+              <div class="editor-list mt-3">
+                <div class="code-row"><span>title</span><code>string</code></div>
+                <div class="code-row"><span>category</span><code>string</code></div>
+                <div class="code-row"><span>date</span><code>YYYY-MM-DD</code></div>
+                <div class="code-row"><span>time</span><code>HH:mm</code></div>
+                <div class="code-row"><span>importance</span><code>0 | 1</code></div>
+                <div class="code-row"><span>urgency</span><code>0 | 1</code></div>
+              </div>
+            </section>
+
+            <section class="skeleton-card mt-4" aria-label="自动保存状态预览">
+              <p class="eyebrow">自动保存状态</p>
+              <div class="skeleton-line short"></div>
+              <div class="skeleton-line mid"></div>
+            </section>
+          </div>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>

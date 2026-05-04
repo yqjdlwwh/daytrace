@@ -1,0 +1,48 @@
+<resources>
+    <string name="app_name">日迹 DayTrace</string>
+    <string name="nav_todo">待办</string>
+    <string name="nav_calendar">日历</string>
+    <string name="nav_quadrant">四象限</string>
+    <string name="nav_stats">统计</string>
+    <string name="nav_profile">我的</string>
+
+    <string name="common_cancel">返回</string>
+
+    <string name="task_editor_title_create">新建任务</string>
+    <string name="task_editor_title_edit">编辑任务</string>
+    <string name="task_editor_title_label">标题</string>
+    <string name="task_editor_description_label">描述</string>
+    <string name="task_editor_category_label">分类</string>
+    <string name="task_editor_category_none">未分类</string>
+    <string name="task_editor_date_label">日期</string>
+    <string name="task_editor_date_hint">格式：2026-03-19</string>
+    <string name="task_editor_time_label">时间</string>
+    <string name="task_editor_time_hint">点击选择时间</string>
+    <string name="task_editor_all_day">全天任务</string>
+    <string name="task_editor_importance_label">重要</string>
+    <string name="task_editor_urgency_label">紧急</string>
+    <string name="task_editor_invalid_date">日期格式不正确</string>
+    <string name="task_editor_invalid_time">时间格式不正确</string>
+    <string name="task_editor_action_create">保存并创建</string>
+    <string name="task_editor_action_update">保存修改</string>
+
+    <string name="category_management_title">分类管理</string>
+    <string name="category_management_name_label">分类名称</string>
+    <string name="category_management_color_label">分类颜色</string>
+    <string name="category_management_add">创建分类</string>
+    <string name="category_management_empty_hint">还没有分类，先创建一个试试看。</string>
+    <string name="category_management_delete">软删除</string>
+
+    <string name="frontend_static_badge">High Fidelity Static</string>
+
+    <string name="supabase_section_title">Supabase 连接</string>
+    <string name="supabase_status_connecting">正在检查连接</string>
+    <string name="supabase_status_connected">已连接到 Supabase</string>
+    <string name="supabase_status_disconnected">未完成连接</string>
+    <string name="supabase_config_missing">还没有读取到有效的 Supabase 配置。</string>
+    <string name="supabase_url_label">API 地址</string>
+    <string name="supabase_key_label">客户端 Key</string>
+    <string name="supabase_key_masked">已配置，尾号 %1$s</string>
+    <string name="supabase_key_missing">未配置</string>
+    <string name="supabase_error_prefix">错误信息：%1$s</string>
+</resources>

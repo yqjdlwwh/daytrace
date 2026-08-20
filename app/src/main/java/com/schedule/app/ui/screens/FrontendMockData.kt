@@ -3,6 +3,7 @@ package com.schedule.app.ui.screens
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
 import com.schedule.app.domain.model.Task
 import com.schedule.app.domain.model.TaskStatus
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -69,6 +70,12 @@ data class FrontendStatsBarPoint(
     val completedCount: Int
 )
 
+data class FrontendTodayTaskScope(
+    val todayTasks: List<FrontendTask>,
+    val overdueActiveTasks: List<FrontendTask>,
+    val futureTasks: List<FrontendTask>
+)
+
 sealed interface FrontendStatsRange {
     data object SevenDays : FrontendStatsRange
     data object ThirtyDays : FrontendStatsRange
@@ -97,13 +104,40 @@ fun buildFrontendTodoSections(tasks: List<FrontendTask>): List<FrontendTaskSecti
         )
     )
 
+fun buildFrontendTodayTaskScope(
+    tasks: List<FrontendTask>,
+    today: LocalDate = LocalDate.now()
+): FrontendTodayTaskScope {
+    val visibleTasks = tasks.filter { it.dateLabel.toLocalDateOrNull() != null }
+    return FrontendTodayTaskScope(
+        todayTasks = visibleTasks.filter { it.dateLabel.toLocalDateOrNull() == today },
+        overdueActiveTasks = visibleTasks.filter { task ->
+            val taskDate = task.dateLabel.toLocalDateOrNull()
+            task.status == FrontendTaskStatus.ACTIVE && taskDate != null && taskDate.isBefore(today)
+        },
+        futureTasks = visibleTasks.filter { task ->
+            val taskDate = task.dateLabel.toLocalDateOrNull()
+            taskDate != null && taskDate.isAfter(today)
+        }.sortedWith(frontendTaskChronologicalComparator)
+    )
+}
+
+private val frontendTaskChronologicalComparator =
+    compareBy<FrontendTask>(
+        { it.dateLabel.toLocalDateOrNull() ?: LocalDate.MAX },
+        { if (it.isAllDay) 0 else 1 },
+        { it.timeLabel ?: "23:59" },
+        { it.title.lowercase() }
+    )
+
 fun buildFrontendQuadrants(tasks: List<FrontendTask>): List<FrontendQuadrant> =
-    listOf(
+    tasks.filter { it.status == FrontendTaskStatus.ACTIVE }.let { activeTasks ->
+        listOf(
         FrontendQuadrant(
             type = FrontendQuadrantType.IMPORTANT_AND_URGENT,
             title = "重要且紧急",
             colorHex = "#C4B8A0",
-            tasks = tasks.filter { task ->
+            tasks = activeTasks.filter { task ->
                 val priority = task.effectivePriority()
                 priority.importanceLevel > 0 && priority.urgencyLevel > 0
             }
@@ -112,7 +146,7 @@ fun buildFrontendQuadrants(tasks: List<FrontendTask>): List<FrontendQuadrant> =
             type = FrontendQuadrantType.IMPORTANT_NOT_URGENT,
             title = "重要不紧急",
             colorHex = "#9CAF9C",
-            tasks = tasks.filter { task ->
+            tasks = activeTasks.filter { task ->
                 val priority = task.effectivePriority()
                 priority.importanceLevel > 0 && priority.urgencyLevel == 0
             }
@@ -121,7 +155,7 @@ fun buildFrontendQuadrants(tasks: List<FrontendTask>): List<FrontendQuadrant> =
             type = FrontendQuadrantType.NOT_IMPORTANT_BUT_URGENT,
             title = "不重要但紧急",
             colorHex = "#C9ADA7",
-            tasks = tasks.filter { task ->
+            tasks = activeTasks.filter { task ->
                 val priority = task.effectivePriority()
                 priority.importanceLevel == 0 && priority.urgencyLevel > 0
             }
@@ -130,12 +164,13 @@ fun buildFrontendQuadrants(tasks: List<FrontendTask>): List<FrontendQuadrant> =
             type = FrontendQuadrantType.NOT_IMPORTANT_NOT_URGENT,
             title = "不重要不紧急",
             colorHex = "#B8C0C8",
-            tasks = tasks.filter { task ->
+            tasks = activeTasks.filter { task ->
                 val priority = task.effectivePriority()
                 priority.importanceLevel == 0 && priority.urgencyLevel == 0
             }
         )
-    )
+        )
+    }
 
 fun buildStatsSnapshot(tasks: List<FrontendTask>): FrontendStatsSnapshot {
     val completedCount = tasks.count { it.status == FrontendTaskStatus.COMPLETED }
@@ -215,6 +250,10 @@ object FrontendMockStore {
     private val _tasks = MutableStateFlow<List<FrontendTask>>(emptyList())
     val tasks: StateFlow<List<FrontendTask>> = _tasks.asStateFlow()
 
+    fun setTasks(tasks: List<FrontendTask>) {
+        _tasks.value = tasks
+    }
+
     fun upsertTask(task: FrontendTask) {
         val current = _tasks.value.toMutableList()
         val index = current.indexOfFirst { it.id == task.id }
@@ -230,17 +269,21 @@ object FrontendMockStore {
         _tasks.value.firstOrNull { it.id == taskId }
 
     fun toggleCompleted(taskId: String) {
+        updateTaskStatus(taskId) { current ->
+            if (current == FrontendTaskStatus.COMPLETED) FrontendTaskStatus.ACTIVE else FrontendTaskStatus.COMPLETED
+        }
+    }
+
+    fun updateTaskStatus(taskId: String, status: FrontendTaskStatus) {
+        updateTaskStatus(taskId) { status }
+    }
+
+    private fun updateTaskStatus(taskId: String, resolveStatus: (FrontendTaskStatus) -> FrontendTaskStatus) {
         val current = _tasks.value.toMutableList()
         val index = current.indexOfFirst { it.id == taskId }
         if (index >= 0) {
             val task = current[index]
-            current[index] = task.copy(
-                status = if (task.status == FrontendTaskStatus.COMPLETED) {
-                    FrontendTaskStatus.ACTIVE
-                } else {
-                    FrontendTaskStatus.COMPLETED
-                }
-            )
+            current[index] = task.copy(status = resolveStatus(task.status))
             _tasks.value = current
         }
     }
@@ -270,6 +313,23 @@ fun FrontendTask.toDomainTask(): Task =
         importanceLevel = if (isImportant) 1 else 0,
         urgencyLevel = if (isUrgent) 1 else 0,
         sortOrder = 1.0
+    )
+
+fun Task.toFrontendTask(
+    categoryColor: String? = null
+): FrontendTask =
+    FrontendTask(
+        id = id,
+        title = title,
+        description = description,
+        categoryId = categoryId ?: "",
+        dateLabel = taskDate.toString(),
+        timeLabel = taskTime?.toString(),
+        isAllDay = isAllDay,
+        status = if (status == TaskStatus.COMPLETED) FrontendTaskStatus.COMPLETED else FrontendTaskStatus.ACTIVE,
+        colorHex = displayColor ?: categoryColor ?: MorandiTaskColors.normal,
+        isImportant = importanceLevel > 0,
+        isUrgent = urgencyLevel > 0
     )
 
 private fun String.toLocalDateOrNull(): LocalDate? =

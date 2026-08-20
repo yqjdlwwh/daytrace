@@ -3,6 +3,7 @@ package com.schedule.app.ui.screens
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
 
 class FrontendMockDataTest {
 
@@ -71,6 +72,67 @@ class FrontendMockDataTest {
 
         assertEquals(4, quadrants.size)
         assertTrue(quadrants.all { it.tasks.size == 1 })
+    }
+
+    @Test
+    fun today_scope_separates_today_overdue_and_future_tasks() {
+        val today = LocalDate.parse("2026-03-19")
+        val scope = buildFrontendTodayTaskScope(
+            listOf(
+                testTasks[0].copy(id = "today", dateLabel = "2026-03-19"),
+                testTasks[1].copy(id = "overdue", dateLabel = "2026-03-18"),
+                testTasks[2].copy(id = "completed-overdue", dateLabel = "2026-03-18"),
+                testTasks[1].copy(id = "future", dateLabel = "2026-03-20")
+            ),
+            today = today
+        )
+
+        assertEquals(listOf("today"), scope.todayTasks.map { it.id })
+        assertEquals(listOf("overdue"), scope.overdueActiveTasks.map { it.id })
+        assertEquals(listOf("future"), scope.futureTasks.map { it.id })
+    }
+
+    @Test
+    fun future_tasks_are_sorted_and_completed_items_remain_visible() {
+        val today = LocalDate.parse("2026-06-11")
+        val scope = buildFrontendTodayTaskScope(
+            listOf(
+                testTasks[0].copy(id = "later", dateLabel = "2026-06-13", timeLabel = "09:00"),
+                testTasks[2].copy(id = "completed", dateLabel = "2026-06-12", timeLabel = "18:00"),
+                testTasks[1].copy(id = "earlier", dateLabel = "2026-06-12", timeLabel = "08:00")
+            ),
+            today = today
+        )
+
+        assertEquals(listOf("earlier", "completed", "later"), scope.futureTasks.map { it.id })
+        assertEquals(FrontendTaskStatus.COMPLETED, scope.futureTasks[1].status)
+    }
+
+    @Test
+    fun future_scope_keeps_all_tasks_without_preview_limit() {
+        val tasks = (1..5).map { index ->
+            testTasks[0].copy(
+                id = "future-$index",
+                dateLabel = "2026-06-${11 + index}"
+            )
+        }.reversed()
+        val scope = buildFrontendTodayTaskScope(
+            tasks = tasks,
+            today = LocalDate.parse("2026-06-11")
+        )
+
+        assertEquals(
+            listOf("future-1", "future-2", "future-3", "future-4", "future-5"),
+            scope.futureTasks.map { it.id }
+        )
+    }
+
+    @Test
+    fun quadrants_only_show_active_tasks() {
+        val quadrants = buildFrontendQuadrants(testTasks)
+
+        assertEquals(2, quadrants.sumOf { it.tasks.size })
+        assertTrue(quadrants.flatMap { it.tasks }.none { it.status == FrontendTaskStatus.COMPLETED })
     }
 
     @Test

@@ -5,6 +5,7 @@ import com.schedule.app.domain.model.TaskSourceType
 import com.schedule.app.domain.model.TaskStatus
 import java.time.LocalDate
 import java.time.LocalTime
+import java.util.UUID
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -54,6 +55,18 @@ class TaskEditorStateTest {
     }
 
     @Test
+    fun create_state_generates_uuid_task_id_for_cloud_schema() {
+        val state = TaskEditorState(
+            title = "New Task",
+            taskDate = LocalDate.of(2026, 5, 10)
+        )
+
+        val task = state.toTask()
+
+        UUID.fromString(task.id)
+    }
+
+    @Test
     fun blank_title_is_invalid() {
         val state = TaskEditorState(
             title = "   ",
@@ -62,5 +75,17 @@ class TaskEditorStateTest {
 
         assertFalse(state.isReadyToSave())
         assertEquals("任务标题不能为空", state.validationMessage())
+    }
+
+    @Test
+    fun selecting_color_does_not_change_priority() {
+        val state = TaskEditorState(
+            importanceLevel = 0,
+            urgencyLevel = 0
+        ).selectDisplayColor(MorandiTaskColors.critical)
+
+        assertEquals(MorandiTaskColors.critical, state.displayColor)
+        assertEquals(0, state.importanceLevel)
+        assertEquals(0, state.urgencyLevel)
     }
 }

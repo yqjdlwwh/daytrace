@@ -2,8 +2,8 @@ package com.schedule.app.ui
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BarChart
@@ -17,6 +17,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -35,6 +36,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.schedule.app.R
+import com.schedule.app.data.auth.AuthTokenStore
 import com.schedule.app.ui.screens.CategoryManagementScreen
 import com.schedule.app.ui.screens.CalendarScreen
 import com.schedule.app.ui.screens.ProfileScreen
@@ -44,6 +46,7 @@ import com.schedule.app.ui.screens.TaskEditorScreen
 import com.schedule.app.ui.screens.TodoScreen
 import com.schedule.app.ui.theme.ScheduleTheme
 import com.schedule.app.ui.theme.ThemeMode
+import com.schedule.app.ui.theme.DayTraceShapes
 
 private data class TopLevelDestination(
     val route: String,
@@ -53,7 +56,11 @@ private data class TopLevelDestination(
 )
 
 @Composable
-fun ScheduleApp() {
+fun ScheduleApp(
+    authTokenStore: AuthTokenStore,
+    requestedTaskId: String? = null,
+    onRequestedTaskHandled: () -> Unit = {}
+) {
     val navController = rememberNavController()
     var themeMode by rememberSaveable { mutableStateOf(ThemeMode.System) }
     val destinations = listOf(
@@ -90,6 +97,14 @@ fun ScheduleApp() {
     )
 
     ScheduleTheme(themeMode = themeMode) {
+        LaunchedEffect(requestedTaskId) {
+            requestedTaskId?.takeIf { it.isNotBlank() }?.let { taskId ->
+                navController.navigate("task-editor?taskId=$taskId") {
+                    launchSingleTop = true
+                }
+                onRequestedTaskHandled()
+            }
+        }
         Scaffold(
             modifier = Modifier.fillMaxSize(),
             containerColor = MaterialTheme.colorScheme.background,
@@ -124,20 +139,28 @@ fun ScheduleApp() {
                             val route = if (taskId.isNullOrBlank()) "task-editor" else "task-editor?taskId=$taskId"
                             navController.navigate(route)
                         },
-                        onOpenCategoryManagement = { navController.navigate("categories") }
+                        onOpenCategoryManagement = { navController.navigate("categories") },
+                        authTokenStore = authTokenStore
                     )
                 }
                 composable("calendar") {
                     CalendarScreen(
                         onOpenTaskEditor = { date -> navController.navigate("task-editor?date=$date") },
-                        onOpenExistingTask = { taskId -> navController.navigate("task-editor?taskId=$taskId") }
+                        onOpenExistingTask = { taskId -> navController.navigate("task-editor?taskId=$taskId") },
+                        authTokenStore = authTokenStore
                     )
                 }
                 composable("quadrant") {
                     QuadrantScreen(
                         onOpenQuadrantCreate = { important, urgent ->
                             navController.navigate("task-editor?importance=$important&urgency=$urgent")
-                        }
+                        },
+                        onOpenTaskEditor = { taskId ->
+                            if (!taskId.isNullOrBlank()) {
+                                navController.navigate("task-editor?taskId=$taskId")
+                            }
+                        },
+                        authTokenStore = authTokenStore
                     )
                 }
                 composable("stats") {
@@ -145,6 +168,7 @@ fun ScheduleApp() {
                 }
                 composable("profile") {
                     ProfileScreen(
+                        authTokenStore = authTokenStore,
                         themeMode = themeMode,
                         onThemeModeChange = { themeMode = it }
                     )
@@ -173,15 +197,15 @@ fun ScheduleApp() {
                     )
                 ) { backStackEntry ->
                     TaskEditorScreen(
+                        authTokenStore = authTokenStore,
                         taskId = backStackEntry.arguments?.getString("taskId"),
                         defaultDate = backStackEntry.arguments?.getString("date"),
-                        defaultImportanceLevel = backStackEntry.arguments?.getInt("importance") ?: 0,
-                        defaultUrgencyLevel = backStackEntry.arguments?.getInt("urgency") ?: 0,
                         onBack = { navController.popBackStack() }
                     )
                 }
                 composable("categories") {
                     CategoryManagementScreen(
+                        authTokenStore = authTokenStore,
                         onBack = { navController.popBackStack() }
                     )
                 }
@@ -199,47 +223,39 @@ private fun CandyBottomBar(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp)
-            .shadow(18.dp, shape = RoundedCornerShape(30.dp), clip = false),
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.98f),
-        shape = RoundedCornerShape(30.dp)
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .shadow(6.dp, shape = DayTraceShapes.Navigation, clip = false),
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
+        shape = DayTraceShapes.Navigation
     ) {
         androidx.compose.foundation.layout.Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 10.dp),
-            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)
+                .padding(horizontal = 6.dp, vertical = 6.dp),
+            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)
         ) {
             destinations.forEach { destination ->
                 val selected = currentRoute == destination.route
                 Surface(
-                    modifier = Modifier.width(68.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 58.dp),
                     onClick = { onNavigate(destination.route) },
-                    color = if (selected) destination.accentColor else Color.Transparent,
-                    shape = RoundedCornerShape(24.dp)
+                    color = if (selected) destination.accentColor.copy(alpha = 0.86f) else Color.Transparent,
+                    shape = RoundedCornerShape(16.dp)
                 ) {
                     androidx.compose.foundation.layout.Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 10.dp),
+                            .padding(vertical = 7.dp),
                         horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
                         verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)
                     ) {
-                        Surface(
-                            color = if (selected) MaterialTheme.colorScheme.surface else Color.Transparent,
-                            shape = RoundedCornerShape(18.dp)
-                        ) {
-                            androidx.compose.foundation.layout.Box(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                contentAlignment = androidx.compose.ui.Alignment.Center
-                            ) {
-                                destination.icon(selected)
-                            }
-                        }
+                        destination.icon(selected)
                         Text(
                             text = destination.label,
                             style = MaterialTheme.typography.labelMedium,
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                             color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }

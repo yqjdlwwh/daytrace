@@ -25,11 +25,11 @@ data class RemoteTaskDto(
     @SerialName("title")
     val title: String,
     @SerialName("is_completed")
-    val isCompleted: Boolean,
+    val isCompleted: Boolean? = null,
     @SerialName("sort_order")
     val sortOrder: Double,
     @SerialName("category")
-    val category: String,
+    val category: String? = null,
     @SerialName("description")
     val description: String = "",
     @SerialName("category_id")
@@ -41,7 +41,7 @@ data class RemoteTaskDto(
     @SerialName("is_all_day")
     val isAllDay: Boolean = false,
     @SerialName("status")
-    val status: String = "active",
+    val status: String? = null,
     @SerialName("display_color")
     val displayColor: String? = null,
     @SerialName("importance_level")
@@ -52,6 +52,8 @@ data class RemoteTaskDto(
     val sourceType: String = "single",
     @SerialName("recurrence_rule_id")
     val recurrenceRuleId: String? = null,
+    @SerialName("user_id")
+    val userId: String? = null,
     @SerialName("is_deleted")
     val isDeleted: Boolean = false,
     @SerialName("created_at")
@@ -66,9 +68,9 @@ fun RemoteTaskDto.toDomain(): TaskListItem =
     TaskListItem(
         id = id,
         title = title,
-        isCompleted = isCompleted,
+        isCompleted = parseTaskStatus(status, isCompleted) == TaskStatus.COMPLETED,
         sortOrder = sortOrder,
-        category = when (category.lowercase()) {
+        category = when ((categoryId ?: category ?: "work").lowercase()) {
             "life" -> TaskCategory.LIFE
             else -> TaskCategory.WORK
         }
@@ -78,12 +80,11 @@ fun TaskListItem.toRemotePayload(): RemoteTaskDto =
     RemoteTaskDto(
         id = id,
         title = title,
-        isCompleted = isCompleted,
+        isCompleted = null,
         sortOrder = sortOrder,
-        category = when (category) {
-            TaskCategory.WORK -> "work"
-            TaskCategory.LIFE -> "life"
-        }
+        category = null,
+        categoryId = null,
+        status = if (isCompleted) "completed" else "active"
     )
 
 fun RemoteTaskDto.toTask(): Task =
@@ -91,7 +92,7 @@ fun RemoteTaskDto.toTask(): Task =
         id = id,
         title = title,
         description = description,
-        categoryId = categoryId ?: category,
+        categoryId = categoryId ?: category ?: "work",
         taskDate = parseLocalDate(taskDate),
         taskTime = taskTime?.let(::parseLocalTime),
         isAllDay = isAllDay,
@@ -108,15 +109,15 @@ fun RemoteTaskDto.toTask(): Task =
         version = version
     )
 
-fun Task.toRemotePayload(): RemoteTaskDto =
+fun Task.toRemotePayload(userId: String? = null): RemoteTaskDto =
     RemoteTaskDto(
         id = id,
         title = title,
-        isCompleted = status == TaskStatus.COMPLETED,
+        isCompleted = null,
         sortOrder = sortOrder,
-        category = categoryId ?: "work",
+        category = null,
         description = description,
-        categoryId = categoryId,
+        categoryId = categoryId?.takeIf(String::isUuid),
         taskDate = taskDate.toString(),
         taskTime = taskTime?.format(DateTimeFormatter.ofPattern("HH:mm")),
         isAllDay = isAllDay,
@@ -126,6 +127,7 @@ fun Task.toRemotePayload(): RemoteTaskDto =
         urgencyLevel = urgencyLevel,
         sourceType = sourceType.remoteValue,
         recurrenceRuleId = recurrenceRuleId,
+        userId = userId,
         isDeleted = isDeleted,
         createdAt = createdAt?.toString(),
         updatedAt = updatedAt?.toString(),
@@ -143,12 +145,13 @@ fun RemoteCategoryDto.toDomain(): Category =
         updatedAt = updatedAt?.let(::parseInstant)
     )
 
-fun Category.toRemotePayload(): RemoteCategoryDto =
+fun Category.toRemotePayload(userId: String? = null): RemoteCategoryDto =
     RemoteCategoryDto(
         id = id,
         name = name,
         color = color,
         sortOrder = sortOrder,
+        userId = userId,
         isDeleted = isDeleted,
         createdAt = createdAt?.toString(),
         updatedAt = updatedAt?.toString()
@@ -227,12 +230,12 @@ fun TaskOccurrence.toRemotePayload(): RemoteTaskOccurrenceDto =
         version = version
     )
 
-private fun parseTaskStatus(value: String, isCompleted: Boolean): TaskStatus =
-    when (value.lowercase()) {
+private fun parseTaskStatus(value: String?, isCompleted: Boolean?): TaskStatus =
+    when (value?.lowercase()) {
         "completed" -> TaskStatus.COMPLETED
         "archived" -> TaskStatus.ARCHIVED
         "active" -> TaskStatus.ACTIVE
-        else -> if (isCompleted) TaskStatus.COMPLETED else TaskStatus.ACTIVE
+        else -> if (isCompleted == true) TaskStatus.COMPLETED else TaskStatus.ACTIVE
     }
 
 private fun parseTaskSourceType(value: String): TaskSourceType =
@@ -249,6 +252,12 @@ private fun parseLocalTime(value: String): LocalTime =
 
 private fun parseInstant(value: String): Instant =
     runCatching { Instant.parse(value) }.getOrDefault(Instant.EPOCH)
+
+private fun String.isUuid(): Boolean =
+    matches(UuidPattern)
+
+private val UuidPattern =
+    Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
 
 private val TaskStatus.remoteValue: String
     get() = when (this) {

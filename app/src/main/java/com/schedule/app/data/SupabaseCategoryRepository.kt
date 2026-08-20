@@ -1,5 +1,6 @@
 package com.schedule.app.data
 
+import com.schedule.app.data.auth.AuthTokenStore
 import com.schedule.app.domain.model.Category
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
@@ -12,11 +13,15 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 
 class SupabaseCategoryRepository(
+    private val authTokenStore: AuthTokenStore,
     private val httpClient: HttpClient = supabaseHttpClient()
 ) {
+    private val accessToken: String? get() = authTokenStore.getAccessToken()
+    private val userId: String? get() = authTokenStore.getUserId()
+
     suspend fun fetchCategories(): Result<List<Category>> = runCatching {
         val response = httpClient.get {
-            applySupabaseHeaders()
+            applySupabaseHeaders(accessToken)
             applySupabaseQuery(categoryReadQuerySpec())
         }
 
@@ -29,7 +34,7 @@ class SupabaseCategoryRepository(
 
     suspend fun saveCategory(category: Category): Result<Unit> = runCatching {
         val response = httpClient.post {
-            applySupabaseHeaders()
+            applySupabaseHeaders(accessToken)
             applySupabaseQuery(
                 SupabaseQuerySpec(
                     table = "categories",
@@ -38,7 +43,7 @@ class SupabaseCategoryRepository(
             )
             contentType(io.ktor.http.ContentType.Application.Json)
             header("Prefer", "resolution=merge-duplicates,return=minimal")
-            setBody(category.toRemotePayload())
+            setBody(category.toRemotePayload(userId))
         }
 
         if (response.status != HttpStatusCode.Created && response.status != HttpStatusCode.NoContent && response.status != HttpStatusCode.OK) {
@@ -48,7 +53,7 @@ class SupabaseCategoryRepository(
 
     suspend fun deleteCategory(categoryId: String): Result<Unit> = runCatching {
         val response = httpClient.patch {
-            applySupabaseHeaders()
+            applySupabaseHeaders(accessToken)
             applySupabaseQuery(
                 SupabaseQuerySpec(
                     table = "categories",

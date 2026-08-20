@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">日迹 DayTrace</string>
+    <string name="app_name">日迹</string>
     <string name="nav_todo">待办</string>
     <string name="nav_calendar">日历</string>
     <string name="nav_quadrant">四象限</string>

@@ -40,8 +40,10 @@ class RemoteTaskDtoTest {
 
         assertEquals("task-2", payload.id)
         assertEquals("写项目方案", payload.title)
-        assertEquals(false, payload.isCompleted)
+        assertEquals(null, payload.isCompleted)
         assertEquals(2.0, payload.sortOrder, 0.0)
-        assertEquals("work", payload.category)
+        assertEquals(null, payload.category)
+        assertEquals(null, payload.categoryId)
+        assertEquals("active", payload.status)
     }
 }

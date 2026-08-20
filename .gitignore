@@ -2,12 +2,13 @@
 .idea/
 local.properties
 .env
+keystore.properties
+keystore/
 build/
 app/build/
 captures/
 *.iml
 
-.vercel
 .claude/
 
 # SDK / toolchain
@@ -16,10 +17,6 @@ tools/
 
 # Kotlin / Gradle caches
 .kotlin/
-
-# Node.js
-**/node_modules/
-web/dist/
 
 # Logs
 *.log

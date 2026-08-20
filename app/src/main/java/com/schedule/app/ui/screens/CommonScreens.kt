@@ -1,21 +1,33 @@
 package com.schedule.app.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -25,9 +37,18 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Bolt
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.DeleteForever
+import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Public
+import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material3.Button
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -36,37 +57,56 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.schedule.app.domain.model.TaskStatus
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.schedule.app.domain.CalendarDayCell
-import com.schedule.app.domain.buildMonthGrid
+import com.schedule.app.data.SupabaseTaskRepository
+import com.schedule.app.data.SupabaseProvider
+import com.schedule.app.data.auth.SupabaseAuthRepository
+import com.schedule.app.data.auth.AuthTokenStore
+import com.schedule.app.data.auth.resolvedNickname
+import com.schedule.app.reminder.TaskReminderScheduler
 import com.schedule.app.ui.theme.ScheduleTheme
 import com.schedule.app.ui.theme.ThemeMode
+import com.schedule.app.ui.theme.DayTraceShapes
+import com.schedule.app.ui.theme.DayTraceSpacing
 import java.time.LocalDate
-import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlinx.coroutines.launch
 
 private val StickerCardShape = RoundedCornerShape(32.dp)
 private val StickerPillShape = RoundedCornerShape(999.dp)
@@ -83,7 +123,6 @@ private const val TEXT_QUADRANT = "\u56db\u8c61\u9650"
 private const val TEXT_STATS = "\u7edf\u8ba1"
 private const val TEXT_PROFILE = "\u6211\u7684"
 private const val TEXT_NEW_TASK = "\u65b0\u5efa\u4efb\u52a1"
-private const val TEXT_QUICK_ENTRY = "\u5feb\u901f\u5165\u53e3"
 private const val TEXT_CATEGORY = "\u5206\u7c7b"
 private const val TEXT_MANAGE = "\u7ba1\u7406"
 private const val TEXT_ACTIVE = "\u8fdb\u884c\u4e2d"
@@ -117,43 +156,88 @@ private const val TEXT_HERO_PROFILE = "\u4ea7\u54c1\u4f53\u9a8c\u8bbe\u7f6e"
 @Composable
 fun TodoScreen(
     onOpenTaskEditor: (String?) -> Unit = {},
-    onOpenCategoryManagement: () -> Unit = {}
+    onOpenCategoryManagement: () -> Unit = {},
+    authTokenStore: AuthTokenStore? = null
 ) {
+    val context = LocalContext.current
     val tasks by FrontendMockStore.tasks.collectAsState()
-    val sections = remember(tasks) { buildFrontendTodoSections(tasks).filter { it.tasks.isNotEmpty() } }
-    val stats = remember(tasks) { buildStatsSnapshot(tasks) }
+    val taskRepository = remember(authTokenStore) {
+        authTokenStore?.takeIf { SupabaseProvider.hasCloudConfig() }?.let { SupabaseTaskRepository(it) }
+    }
+    val scope = rememberCoroutineScope()
+    val reminderScheduler = remember(context) { TaskReminderScheduler(context) }
 
-    AppScreenScaffold(title = TEXT_TODO, subtitle = TEXT_BRAND_TITLE) { innerPadding ->
+    LaunchedEffect(taskRepository, reminderScheduler) {
+        if (taskRepository != null) {
+            taskRepository.fetchTaskModels().onSuccess { remoteTasks ->
+                FrontendMockStore.setTasks(remoteTasks.map { it.toFrontendTask() })
+                reminderScheduler.reconcile(remoteTasks)
+            }
+        }
+    }
+    val today = remember { LocalDate.now() }
+    val taskScope = remember(tasks, today) { buildFrontendTodayTaskScope(tasks, today) }
+    val sections = remember(taskScope.todayTasks) { buildFrontendTodoSections(taskScope.todayTasks).filter { it.tasks.isNotEmpty() } }
+    val stats = remember(taskScope.todayTasks) { buildStatsSnapshot(taskScope.todayTasks) }
+    val completedToday = remember(taskScope.todayTasks) {
+        taskScope.todayTasks.count { it.status == FrontendTaskStatus.COMPLETED }
+    }
+    val onToggleTask: (FrontendTask) -> Unit = remember(taskRepository, scope, reminderScheduler) {
+        { task -> toggleFrontendTaskCompletion(task, taskRepository, reminderScheduler, scope) }
+    }
+
+    AppScreenScaffold(title = TEXT_TODO, subtitle = null) { innerPadding ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .padding(horizontal = DayTraceSpacing.Screen, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(DayTraceSpacing.Section)
         ) {
-            item { DayTraceGreetingCard() }
             item {
                 CompactActionBar(
-                    note = "\u8bb0\u5f55\u4eca\u5929\u7684\u7b2c\u4e00\u6761\u8f68\u8ff9",
                     actionLabel = TEXT_NEW_TASK
                 ) { onOpenTaskEditor(null) }
             }
             item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    MetricSticker(TEXT_ACTIVE, stats.activeCount.toString(), "\u5f53\u524d\u5f85\u529e\u6570", CuteYellow, Modifier.weight(1f))
-                    MetricSticker(TEXT_COMPLETED, stats.completedCount.toString(), "\u5b8c\u6210\u7387 ${stats.completionRateLabel}", CuteBlue, Modifier.weight(1f))
+                TodoOverview(
+                    activeCount = stats.activeCount,
+                    completedCount = completedToday,
+                    futureCount = taskScope.futureTasks.size
+                )
+            }
+            if (taskScope.futureTasks.isNotEmpty()) {
+                item {
+                    UpcomingTaskSummary(
+                        tasks = taskScope.futureTasks,
+                        onOpenTaskEditor = onOpenTaskEditor,
+                        onToggleTask = onToggleTask
+                    )
+                }
+            }
+            if (taskScope.overdueActiveTasks.isNotEmpty()) {
+                item {
+                    OverdueTaskSummary(
+                        tasks = taskScope.overdueActiveTasks,
+                        onOpenTaskEditor = onOpenTaskEditor,
+                        onToggleTask = onToggleTask
+                    )
+                }
+            }
+            if (sections.isEmpty()) {
+                item {
+                    TodoEmptyState()
                 }
             }
             sections.forEach { section ->
                 item {
-                    val title = if (section.status == FrontendTaskStatus.ACTIVE) "\u5f85\u5b8c\u6210 ${section.tasks.size}" else "\u5df2\u5b8c\u6210 ${section.tasks.size}"
-                    SectionTitle(title)
-                }
-                items(section.tasks) { task ->
-                    FrontendTaskCard(task, { onOpenTaskEditor(task.id) }) { FrontendMockStore.toggleCompleted(task.id) }
+                    val title = if (section.status == FrontendTaskStatus.ACTIVE) "今日待办" else "今日已完成"
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        TodoSectionHeader(title = title, count = section.tasks.size)
+                        section.tasks.forEach { task ->
+                            FrontendTaskCard(task, { onOpenTaskEditor(task.id) }) { onToggleTask(task) }
+                        }
+                    }
                 }
             }
         }
@@ -164,105 +248,88 @@ fun TodoScreen(
 @Composable
 fun CalendarScreen(
     onOpenTaskEditor: (String) -> Unit = {},
-    onOpenExistingTask: (String) -> Unit = {}
+    onOpenExistingTask: (String) -> Unit = {},
+    authTokenStore: AuthTokenStore? = null
 ) {
-    var month by remember { mutableStateOf(YearMonth.now()) }
-    var isMonthYearPickerVisible by remember { mutableStateOf(false) }
-    val cells = remember(month) { buildMonthGrid(month) }
     val tasks by FrontendMockStore.tasks.collectAsState()
-    val markers = remember(tasks) { tasks.groupBy { it.dateLabel } }
 
-    AppScreenScaffold(title = TEXT_CALENDAR, subtitle = "\u65f6\u95f4\u4ee5\u66f4\u6e05\u6670\u7684\u65b9\u5f0f\u5c55\u5f00") { innerPadding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            item {
-                StickerSurface {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                IconButton(onClick = { month = month.minusMonths(1) }) {
-                                    Icon(Icons.Outlined.ChevronLeft, contentDescription = "\u4e0a\u4e2a\u6708")
-                                }
-                                Text(
-                                    "${month.year} \u5e74 ${month.monthValue} \u6708",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.clickable { isMonthYearPickerVisible = true }
-                                )
-                                IconButton(onClick = { month = month.plusMonths(1) }) {
-                                    Icon(Icons.Outlined.ChevronRight, contentDescription = "\u4e0b\u4e2a\u6708")
-                                }
-                            }
-                            Text("\u70b9\u65e5\u671f\u65b0\u589e", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        CalendarWeekdayHeader()
-                        monthChunkedRows(cells).forEach { week ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                week.forEach { cell ->
-                                    val date = cell.date.toString()
-                                    MonthGridCell(cell, markers[date]?.size ?: 0, { onOpenTaskEditor(date) }, Modifier.weight(1f))
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            if (tasks.isNotEmpty()) {
-                item { SectionTitle("\u8fd1\u671f\u5b89\u6392") }
-                items(tasks.take(4)) { task ->
-                    FrontendTaskCard(task, { onOpenExistingTask(task.id) }) { FrontendMockStore.toggleCompleted(task.id) }
-                }
+    LaunchedEffect(authTokenStore) {
+        if (authTokenStore != null && SupabaseProvider.hasCloudConfig()) {
+            SupabaseTaskRepository(authTokenStore).fetchTaskModels().onSuccess { remoteTasks ->
+                FrontendMockStore.setTasks(remoteTasks.map { it.toFrontendTask() })
             }
         }
     }
 
-    if (isMonthYearPickerVisible) {
-        MonthYearWheelBottomSheet(
-            initialYearMonth = month,
-            onDismiss = { isMonthYearPickerVisible = false },
-            onConfirm = { picked ->
-                month = picked
-                isMonthYearPickerVisible = false
-            }
-        )
-    }
+    MultiViewCalendarScreen(
+        tasks = tasks,
+        onCreateTask = { onOpenTaskEditor(it.toString()) },
+        onOpenTask = onOpenExistingTask
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun QuadrantScreen(
-    onOpenQuadrantCreate: (Int, Int) -> Unit = { _, _ -> }
+    onOpenQuadrantCreate: (Int, Int) -> Unit = { _, _ -> },
+    onOpenTaskEditor: (String?) -> Unit = {},
+    authTokenStore: AuthTokenStore? = null
 ) {
+    val context = LocalContext.current
     val tasks by FrontendMockStore.tasks.collectAsState()
-    val quadrants = remember(tasks) { buildFrontendQuadrants(tasks) }
+    val taskRepository = remember(authTokenStore) {
+        authTokenStore?.takeIf { SupabaseProvider.hasCloudConfig() }?.let { SupabaseTaskRepository(it) }
+    }
+    val scope = rememberCoroutineScope()
+    val today = remember { LocalDate.now() }
+    val taskScope = remember(tasks, today) { buildFrontendTodayTaskScope(tasks, today) }
+    val quadrants = remember(taskScope.todayTasks) { buildFrontendQuadrants(taskScope.todayTasks) }
     val orderedQuadrants = quadrants.sortedWith(compareByDescending<FrontendQuadrant> { it.tasks.isNotEmpty() }.thenByDescending { it.tasks.size })
+    val reminderScheduler = remember(context) { TaskReminderScheduler(context) }
+    val onToggleTask: (FrontendTask) -> Unit = remember(taskRepository, scope, reminderScheduler) {
+        { task -> toggleFrontendTaskCompletion(task, taskRepository, reminderScheduler, scope) }
+    }
 
-    AppScreenScaffold(title = TEXT_QUADRANT, subtitle = "\u8ba9\u8f7b\u91cd\u7f13\u6025\u4e00\u773c\u53ef\u89c1") { innerPadding ->
+    LaunchedEffect(taskRepository) {
+        if (taskRepository != null) {
+            taskRepository.fetchTaskModels().onSuccess { remoteTasks ->
+                FrontendMockStore.setTasks(remoteTasks.map { it.toFrontendTask() })
+                reminderScheduler.reconcile(remoteTasks)
+            }
+        }
+    }
+
+    AppScreenScaffold(title = TEXT_QUADRANT, subtitle = "\u53ea\u770b\u4eca\u5929\uff0c\u8ba9\u8f7b\u91cd\u7f13\u6025\u4e00\u773c\u53ef\u89c1") { innerPadding ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(16.dp),
+                .padding(horizontal = 16.dp)
+                .padding(top = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            if (taskScope.overdueActiveTasks.isNotEmpty()) {
+                item {
+                    OverdueTaskSummary(
+                        tasks = taskScope.overdueActiveTasks,
+                        onOpenTaskEditor = onOpenTaskEditor,
+                        onToggleTask = onToggleTask
+                    )
+                }
+            }
             item { QuadrantBoard(orderedQuadrants, onOpenQuadrantCreate) }
-            items(orderedQuadrants) { quadrant ->
-                QuadrantListSection(quadrant)
+            if (taskScope.todayTasks.isEmpty()) {
+                item {
+                    Text(
+                        text = "\u4eca\u5929\u8fd8\u6ca1\u6709\u56db\u8c61\u9650\u4efb\u52a1\uff0c\u70b9\u51fb\u4e0a\u65b9\u533a\u57df\u5373\u53ef\u5feb\u901f\u65b0\u5efa\u3002",
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            items(orderedQuadrants.filter { it.tasks.isNotEmpty() }) { quadrant ->
+                QuadrantListSection(quadrant, onToggleTask)
             }
         }
     }
@@ -355,51 +422,731 @@ fun StatsScreen() {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProfileScreen(
+    authTokenStore: com.schedule.app.data.auth.AuthTokenStore? = null,
     themeMode: ThemeMode = ThemeMode.System,
     onThemeModeChange: (ThemeMode) -> Unit = {}
 ) {
-    AppScreenScaffold(title = TEXT_PROFILE, subtitle = "\u4fdd\u6301\u4f53\u9a8c\u7684\u8fde\u8d2f\u611f") { innerPadding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            item {
-                StickerSurface {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text(TEXT_THEME_MODE, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                        Text(TEXT_THEME_MODE_NOTE, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            items(ThemeMode.entries.toList()) { mode ->
-                                FilterChip(
-                                    selected = mode == themeMode,
-                                    onClick = { onThemeModeChange(mode) },
-                                    label = { Text(themeModeLabel(mode)) },
-                                    shape = StickerPillShape,
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
-                                        selectedLabelColor = MaterialTheme.colorScheme.primary,
-                                        containerColor = MaterialTheme.colorScheme.surface,
-                                        labelColor = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                )
-                            }
+    val context = LocalContext.current
+    val authState by authTokenStore?.authState?.collectAsState() ?: remember {
+        mutableStateOf(com.schedule.app.data.auth.AuthState(isLoggedIn = false, userId = null, email = null))
+    }
+    var showLoginDialog by remember { mutableStateOf(false) }
+    var showSignUpDialog by remember { mutableStateOf(false) }
+    var showChangePasswordDialog by remember { mutableStateOf(false) }
+    var showDeleteAccountDialog by remember { mutableStateOf(false) }
+    var isDeletingAccount by remember { mutableStateOf(false) }
+    var isEditingNickname by remember { mutableStateOf(false) }
+    var isSavingNickname by remember { mutableStateOf(false) }
+    var nicknameDraft by remember(authState.email, authState.nickname) {
+        mutableStateOf(authState.nickname ?: authState.email.orEmpty())
+    }
+    var profileNotice by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    val authRepository = remember {
+        SupabaseAuthRepository(SupabaseProvider.url, SupabaseProvider.publishableKey)
+    }
+    val reminderScheduler = remember(context) { TaskReminderScheduler(context) }
+
+    LaunchedEffect(authState.isLoggedIn, authState.email) {
+        val accessToken = authTokenStore?.getAccessToken()
+        if (!authState.isLoggedIn || accessToken.isNullOrBlank()) return@LaunchedEffect
+        authRepository.fetchCurrentUser(accessToken)
+            .onSuccess { user ->
+                user.resolvedNickname()
+                    ?.takeIf { it != authState.nickname }
+                    ?.let(authTokenStore::saveNickname)
+            }
+    }
+
+    if (showLoginDialog && authTokenStore != null) {
+        LoginDialog(
+            authTokenStore = authTokenStore,
+            onDismiss = { showLoginDialog = false },
+            onSuccess = { showLoginDialog = false }
+        )
+    }
+    if (showSignUpDialog && authTokenStore != null) {
+        SignUpDialog(
+            authTokenStore = authTokenStore,
+            onDismiss = { showSignUpDialog = false },
+            onSuccess = { showSignUpDialog = false }
+        )
+    }
+    if (showChangePasswordDialog && authTokenStore != null) {
+        ChangePasswordDialog(
+            authTokenStore = authTokenStore,
+            onDismiss = { showChangePasswordDialog = false }
+        )
+    }
+    if (showDeleteAccountDialog) {
+        AlertDialog(
+            onDismissRequest = {
+                if (!isDeletingAccount) showDeleteAccountDialog = false
+            },
+            title = { Text("永久注销账号") },
+            text = {
+                Text("注销后，该账号的任务、分类、重复规则和设置都会永久删除，无法恢复。")
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !isDeletingAccount,
+                    onClick = {
+                        val tokenStore = authTokenStore
+                        if (tokenStore == null) {
+                            showDeleteAccountDialog = false
+                            profileNotice = "登录已过期，请重新登录后再注销"
+                            return@TextButton
                         }
-                        Surface(
-                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f),
-                            shape = RoundedCornerShape(18.dp)
-                        ) {
+                        isDeletingAccount = true
+                        scope.launch {
+                            authRepository.deleteCurrentUser(tokenStore)
+                                .onSuccess {
+                                    reminderScheduler.cancelAll()
+                                    FrontendMockStore.setTasks(emptyList())
+                                    tokenStore.clearDeletedAccount()
+                                    showDeleteAccountDialog = false
+                                }
+                                .onFailure { error ->
+                                    profileNotice = error.message ?: "注销账号失败，请稍后再试"
+                                }
+                            isDeletingAccount = false
+                        }
+                    }
+                ) {
+                    Text(
+                        if (isDeletingAccount) "正在注销..." else "永久注销",
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    enabled = !isDeletingAccount,
+                    onClick = { showDeleteAccountDialog = false }
+                ) {
+                    Text("取消")
+                }
+            }
+        )
+    }
+
+    AppScreenScaffold(
+        title = TEXT_PROFILE,
+        subtitle = if (authState.isLoggedIn) "账户与外观设置" else "登录后管理你的日迹"
+    ) { innerPadding ->
+        if (authState.isLoggedIn) {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                item {
+                    SettingsGroup(title = "账户") {
+                        ProfileSettingRow(
+                            icon = Icons.Outlined.Person,
+                            iconColor = CutePink,
+                            title = authState.nickname ?: authState.email.orEmpty(),
+                            note = authState.email.orEmpty(),
+                            trailingText = "已登录",
+                            onClick = { isEditingNickname = !isEditingNickname }
+                        )
+                        if (isEditingNickname) {
+                            ProfileInlineEditor(
+                                value = nicknameDraft,
+                                isSaving = isSavingNickname,
+                                onValueChange = {
+                                    nicknameDraft = it
+                                    profileNotice = null
+                                },
+                                onSave = {
+                                    val nickname = nicknameDraft.trim().ifBlank { authState.email.orEmpty() }
+                                    val accessToken = authTokenStore?.getAccessToken()
+                                    if (accessToken.isNullOrBlank()) {
+                                        profileNotice = "登录已过期，请重新登录后再保存昵称"
+                                    } else {
+                                        isSavingNickname = true
+                                        scope.launch {
+                                            authRepository.updateNickname(accessToken, nickname)
+                                                .onSuccess { user ->
+                                                    val syncedNickname = user.resolvedNickname() ?: nickname
+                                                    authTokenStore?.saveNickname(syncedNickname)
+                                                    nicknameDraft = syncedNickname
+                                                    isEditingNickname = false
+                                                    profileNotice = "昵称已保存"
+                                                }
+                                                .onFailure { error ->
+                                                    profileNotice = error.message ?: "昵称保存失败，请稍后再试"
+                                                }
+                                            isSavingNickname = false
+                                        }
+                                    }
+                                }
+                            )
+                        }
+                        SettingsDivider()
+                        ProfileSettingRow(
+                            icon = Icons.Outlined.Lock,
+                            iconColor = CuteBlue,
+                            title = "修改密码",
+                            note = "保护你的账号与云端任务",
+                            onClick = { showChangePasswordDialog = true }
+                        )
+                        SettingsDivider()
+                        ProfileSettingRow(
+                            icon = Icons.AutoMirrored.Outlined.Logout,
+                            iconColor = MaterialTheme.colorScheme.error,
+                            title = "退出登录",
+                            note = "退出当前账号",
+                            destructive = true,
+                            onClick = {
+                                reminderScheduler.cancelAll()
+                                FrontendMockStore.setTasks(emptyList())
+                                authTokenStore?.clearTokens()
+                            }
+                        )
+                        SettingsDivider()
+                        ProfileSettingRow(
+                            icon = Icons.Outlined.DeleteForever,
+                            iconColor = MaterialTheme.colorScheme.error,
+                            title = "注销账号",
+                            note = "永久删除账号及全部数据",
+                            destructive = true,
+                            onClick = { showDeleteAccountDialog = true }
+                        )
+                        if (!profileNotice.isNullOrBlank()) {
                             Text(
-                                text = TEXT_THEME_CURRENT_PREFIX + themeModeLabel(themeMode),
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                                color = MaterialTheme.colorScheme.onSurface,
-                                style = MaterialTheme.typography.bodyMedium
+                                text = profileNotice.orEmpty(),
+                                modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
+                                color = MaterialTheme.colorScheme.primary,
+                                style = MaterialTheme.typography.bodySmall
                             )
                         }
                     }
                 }
+
+                item {
+                    SettingsGroup(title = "外观") {
+                        ProfileSettingRow(
+                            icon = Icons.Outlined.DarkMode,
+                            iconColor = CutePink,
+                            title = "外观模式",
+                            note = "跟随系统、浅色或深色",
+                            trailingText = themeModeLabel(themeMode),
+                            showChevron = false
+                        )
+                        ThemeModeSelector(
+                            themeMode = themeMode,
+                            onThemeModeChange = onThemeModeChange
+                        )
+                    }
+                }
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .padding(horizontal = 14.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                item {
+                    SettingsGroup(title = "账户") {
+                        ProfileSettingRow(
+                            icon = Icons.Outlined.Person,
+                            iconColor = CutePink,
+                            title = "登录",
+                            note = "登录后管理任务与账号",
+                            onClick = { showLoginDialog = true }
+                        )
+                        SettingsDivider()
+                        ProfileSettingRow(
+                            icon = Icons.Outlined.Public,
+                            iconColor = CuteBlue,
+                            title = "注册账号",
+                            note = "使用邮箱创建 DayTrace 账号",
+                            onClick = { showSignUpDialog = true }
+                        )
+                    }
+                }
+                item {
+                    SettingsGroup(title = "外观") {
+                        ProfileSettingRow(
+                            icon = Icons.Outlined.DarkMode,
+                            iconColor = CutePink,
+                            title = "外观模式",
+                            note = "登录前也可以调整显示模式",
+                            trailingText = themeModeLabel(themeMode),
+                            showChevron = false
+                        )
+                        ThemeModeSelector(themeMode, onThemeModeChange)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AccountSummaryCard(
+    nickname: String,
+    email: String,
+    nicknameDraft: String,
+    isEditingNickname: Boolean,
+    isSavingNickname: Boolean,
+    profileNotice: String?,
+    onStartEditNickname: () -> Unit,
+    onNicknameChange: (String) -> Unit,
+    onSaveNickname: () -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(28.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.85f)),
+        shadowElevation = 0.dp
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    "\u8d26\u6237\u4fe1\u606f",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontWeight = FontWeight.SemiBold
+                )
+                StatusPill("\u5df2\u767b\u5f55", CuteMint)
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        nickname.ifBlank { email.ifBlank { "DayTrace \u7528\u6237" } },
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    TextButton(onClick = onStartEditNickname, enabled = !isSavingNickname) {
+                        Text("\u4fee\u6539\u6635\u79f0")
+                    }
+                }
+                Text(
+                    email,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            if (isEditingNickname) {
+                OutlinedTextField(
+                    value = nicknameDraft,
+                    onValueChange = onNicknameChange,
+                    label = { Text("\u6635\u79f0") },
+                    singleLine = true,
+                    leadingIcon = { Icon(Icons.Outlined.Person, contentDescription = null) },
+                    shape = RoundedCornerShape(18.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Button(
+                    onClick = onSaveNickname,
+                    enabled = !isSavingNickname,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp)
+                ) {
+                    Text(if (isSavingNickname) "保存中..." else "\u4fdd\u5b58\u6635\u79f0")
+                }
+            }
+            if (!profileNotice.isNullOrBlank()) {
+                Text(
+                    text = profileNotice,
+                    color = MaterialTheme.colorScheme.primary,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+        }
+    }
+}
+
+
+@Composable
+private fun AccountHeroCard(
+    nickname: String,
+    email: String,
+    nicknameDraft: String,
+    isEditingNickname: Boolean,
+    profileNotice: String?,
+    onStartEditNickname: () -> Unit,
+    onNicknameChange: (String) -> Unit,
+    onSaveNickname: () -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(28.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.85f)),
+        shadowElevation = 0.dp
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        "账户概览",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        nickname.ifBlank { email.ifBlank { "DayTrace 用户" } },
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    TextButton(onClick = onStartEditNickname) {
+                        Text("\u4fee\u6539\u6635\u79f0")
+                    }
+                    Text(
+                        email,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                StatusPill("已登录", CuteMint)
+            }
+
+            if (isEditingNickname) {
+                OutlinedTextField(
+                    value = nicknameDraft,
+                    onValueChange = onNicknameChange,
+                    label = { Text("\u6635\u79f0") },
+                    singleLine = true,
+                    leadingIcon = { Icon(Icons.Outlined.Person, contentDescription = null) },
+                    shape = RoundedCornerShape(18.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Button(
+                    onClick = onSaveNickname,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp)
+                ) {
+                    Text("\u4fdd\u5b58\u6635\u79f0")
+                }
+            }
+            if (!profileNotice.isNullOrBlank()) {
+                Text(
+                    text = profileNotice,
+                    color = MaterialTheme.colorScheme.primary,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                StatusPill("云端存储", CuteBlue)
+                StatusPill("安全存储", CutePink)
+            }
+        }
+    }
+}
+
+@Composable
+private fun GuestProfileCard() {
+    Surface(
+        shape = RoundedCornerShape(28.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.85f)),
+        shadowElevation = 0.dp
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(
+                "\u5f00\u542f\u4f60\u7684 DayTrace \u8d26\u6237",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                "\u4f7f\u7528\u90ae\u7bb1\u548c\u5bc6\u7801\u6ce8\u518c\u5373\u53ef\u4f7f\u7528\u3002\u767b\u5f55\u540e\u53ef\u4ee5\u7ba1\u7406\u6635\u79f0\u3001\u5b89\u5168\u548c\u504f\u597d\u8bbe\u7f6e\u3002",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                StatusPill("邮箱注册", CuteBlue)
+                StatusPill("安全存储", CuteMint)
+            }
+        }
+    }
+}
+
+@Composable
+private fun StatusPill(
+    label: String,
+    accentColor: Color
+) {
+    Surface(
+        shape = StickerPillShape,
+        color = accentColor.copy(alpha = 0.12f),
+        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.18f))
+    ) {
+        Text(
+            text = label,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+            style = MaterialTheme.typography.labelMedium,
+            color = accentColor,
+            fontWeight = FontWeight.SemiBold
+        )
+    }
+}
+
+@Composable
+private fun SettingsGroup(
+    title: String,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(
+            text = title,
+            modifier = Modifier.padding(horizontal = 8.dp),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontWeight = FontWeight.Medium
+        )
+        Surface(
+            shape = RoundedCornerShape(24.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+            shadowElevation = 2.dp
+        ) {
+            Column(content = content)
+        }
+    }
+}
+
+@Composable
+private fun ProfileSettingRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    iconColor: Color,
+    title: String,
+    note: String,
+    trailingText: String? = null,
+    showChevron: Boolean = true,
+    destructive: Boolean = false,
+    onClick: (() -> Unit)? = null
+) {
+    val rowModifier = if (onClick != null) {
+        Modifier.clickable(onClick = onClick)
+    } else {
+        Modifier
+    }
+    Row(
+        modifier = rowModifier
+            .fillMaxWidth()
+            .heightIn(min = 76.dp)
+            .padding(horizontal = 18.dp, vertical = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = if (destructive) MaterialTheme.colorScheme.error else iconColor,
+            modifier = Modifier.size(26.dp)
+        )
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
+            )
+            if (note.isNotBlank()) {
+                Text(
+                    text = note,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2
+                )
+            }
+        }
+        if (!trailingText.isNullOrBlank()) {
+            Text(
+                text = trailingText,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        if (showChevron && onClick != null) {
+            Icon(
+                imageVector = Icons.Outlined.ChevronRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.outline,
+                modifier = Modifier.size(24.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun SettingsDivider() {
+    HorizontalDivider(
+        modifier = Modifier.padding(start = 58.dp, end = 18.dp),
+        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+    )
+}
+
+@Composable
+private fun ProfileInlineEditor(
+    value: String,
+    isSaving: Boolean,
+    onValueChange: (String) -> Unit,
+    onSave: () -> Unit
+) {
+    Column(
+        modifier = Modifier.padding(start = 58.dp, end = 18.dp, bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        OutlinedTextField(
+            value = value,
+            onValueChange = onValueChange,
+            label = { Text("昵称") },
+            singleLine = true,
+            shape = RoundedCornerShape(16.dp),
+            modifier = Modifier.fillMaxWidth()
+        )
+        Button(
+            onClick = onSave,
+            enabled = !isSaving,
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp)
+        ) {
+            Text(if (isSaving) "保存中..." else "保存昵称")
+        }
+    }
+}
+
+@Composable
+private fun SettingInfoRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    note: String
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Surface(
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
+        ) {
+            Icon(
+                icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(9.dp).size(18.dp)
+            )
+        }
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+            Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun SettingActionRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    note: String,
+    actionLabel: String,
+    enabled: Boolean = true,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Surface(
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
+        ) {
+            Icon(
+                icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(9.dp).size(18.dp)
+            )
+        }
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+            Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        OutlinedButton(
+            onClick = onClick,
+            enabled = enabled,
+            shape = RoundedCornerShape(14.dp),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = if (enabled) 0.24f else 0.12f)),
+            colors = ButtonDefaults.outlinedButtonColors(
+                contentColor = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        ) {
+            Text(actionLabel)
+        }
+    }
+}
+
+@Composable
+private fun ThemeModeSelector(
+    themeMode: ThemeMode,
+    onThemeModeChange: (ThemeMode) -> Unit
+) {
+    Column(
+        modifier = Modifier.padding(start = 58.dp, end = 18.dp, bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(ThemeMode.System, ThemeMode.Light, ThemeMode.Dark).forEach { mode ->
+                FilterChip(
+                    selected = themeMode == mode,
+                    onClick = { onThemeModeChange(mode) },
+                    label = { Text(themeModeLabel(mode)) },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+                        selectedLabelColor = MaterialTheme.colorScheme.primary
+                    )
+                )
             }
         }
     }
@@ -409,7 +1156,8 @@ fun ProfileScreen(
 @Composable
 private fun AppScreenScaffold(
     title: String,
-    subtitle: String,
+    subtitle: String?,
+    actions: @Composable RowScope.() -> Unit = {},
     content: @Composable (androidx.compose.foundation.layout.PaddingValues) -> Unit
 ) {
     Scaffold(
@@ -419,9 +1167,12 @@ private fun AppScreenScaffold(
                 title = {
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                        Text(subtitle, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (!subtitle.isNullOrBlank()) {
+                            Text(subtitle, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
                 },
+                actions = actions,
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background,
                     titleContentColor = MaterialTheme.colorScheme.onSurface
@@ -535,74 +1286,110 @@ private fun PremiumTile(
 
 @Composable
 private fun CompactActionBar(
-    note: String,
     actionLabel: String,
     onAction: () -> Unit
 ) {
-    StickerSurface {
+    Button(
+        onClick = onAction,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp),
+        shape = DayTraceShapes.Control,
+        elevation = ButtonDefaults.buttonElevation(
+            defaultElevation = 0.dp,
+            pressedElevation = 1.dp
+        ),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary
+        )
+    ) {
+        Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(20.dp))
+        Text(
+            actionLabel,
+            modifier = Modifier.padding(start = 8.dp),
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.SemiBold
+        )
+    }
+}
+
+@Composable
+private fun TodoOverview(
+    activeCount: Int,
+    completedCount: Int,
+    futureCount: Int
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = DayTraceShapes.Content,
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.42f))
+    ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Text(TEXT_QUICK_ENTRY, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                Text(note, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Button(
-                onClick = onAction,
-                shape = StickerPillShape,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
-                )
-            ) {
-                Icon(Icons.Outlined.Add, contentDescription = null)
-                Text(actionLabel, modifier = Modifier.padding(start = 6.dp))
-            }
+            TodoOverviewItem(
+                label = "今日待办",
+                value = activeCount,
+                accent = MaterialTheme.colorScheme.tertiary,
+                modifier = Modifier.weight(1f)
+            )
+            TodoOverviewDivider()
+            TodoOverviewItem(
+                label = "今日完成",
+                value = completedCount,
+                accent = MaterialTheme.colorScheme.secondary,
+                modifier = Modifier.weight(1f)
+            )
+            TodoOverviewDivider()
+            TodoOverviewItem(
+                label = "未来任务",
+                value = futureCount,
+                accent = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.weight(1f)
+            )
         }
     }
 }
 
 @Composable
-private fun DayTraceGreetingCard() {
-    val today = LocalDate.now()
-    val formatter = DateTimeFormatter.ofPattern("M月d日 EEEE", Locale.CHINA)
-    Card(
-        shape = StickerCardShape,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
+private fun TodoOverviewItem(
+    label: String,
+    value: Int,
+    accent: Color,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(
-                    brush = Brush.linearGradient(
-                        colors = listOf(
-                            CuteBlue.copy(alpha = 0.18f),
-                            CuteMint.copy(alpha = 0.12f)
-                        )
-                    )
-                )
-                .padding(20.dp)
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    text = today.format(formatter),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Text(
-                    text = "\u6bcf\u4e00\u5929\uff0c\u90fd\u662f\u65b0\u7684\u8f68\u8ff9",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-        }
+        Text(
+            text = value.toString(),
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = accent
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
+}
+
+@Composable
+private fun TodoOverviewDivider() {
+    Box(
+        modifier = Modifier
+            .width(1.dp)
+            .height(32.dp)
+            .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.38f))
+    )
 }
 
 @Composable
@@ -900,63 +1687,278 @@ private fun FrontendTaskCard(
     onClick: () -> Unit,
     onToggleComplete: () -> Unit
 ) {
-    val category = frontendMockCategories.firstOrNull { it.id == task.categoryId }
-    Card(
+    val completed = task.status == FrontendTaskStatus.COMPLETED
+    Surface(
         modifier = Modifier
             .fillMaxWidth()
+            .alpha(if (completed) 0.72f else 1f)
             .clickable(onClick = onClick),
-        shape = StickerCardShape,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        shape = DayTraceShapes.Content,
+        color = MaterialTheme.colorScheme.surface.copy(alpha = if (completed) 0.58f else 0.86f),
+        border = BorderStroke(
+            1.dp,
+            MaterialTheme.colorScheme.outline.copy(alpha = if (completed) 0.22f else 0.38f)
+        )
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
+                .padding(start = 14.dp, top = 12.dp, end = 8.dp, bottom = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 modifier = Modifier
-                    .width(12.dp)
-                    .height(72.dp)
-                    .background(colorFromHex(task.colorHex), StickerPillShape)
+                    .width(4.dp)
+                    .height(44.dp)
+                    .background(colorFromHex(task.colorHex), RoundedCornerShape(4.dp))
             )
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
+                Text(
+                    text = task.title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    textDecoration = if (completed) TextDecoration.LineThrough else TextDecoration.None
+                )
+                if (task.description.isNotBlank()) {
+                    Text(
+                        text = task.description,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1
+                    )
+                }
+                Text(
+                    text = buildString {
+                        append(if (task.isAllDay) "全天" else task.timeLabel.orEmpty())
+                        if (isNotEmpty()) append("  ·  ")
+                        append(task.dateLabel)
+                    },
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            IconButton(
+                onClick = onToggleComplete,
+                modifier = Modifier.size(48.dp)
+            ) {
+                Surface(
+                    modifier = Modifier.size(34.dp),
+                    shape = CircleShape,
+                    color = if (completed) {
+                        MaterialTheme.colorScheme.secondary.copy(alpha = 0.16f)
+                    } else {
+                        Color.Transparent
+                    },
+                    border = BorderStroke(
+                        1.5.dp,
+                        if (completed) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.outline
+                    )
+                ) {
+                    if (completed) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Outlined.Check,
+                                contentDescription = "标记为未完成",
+                                tint = MaterialTheme.colorScheme.secondary,
+                                modifier = Modifier.size(19.dp)
+                            )
+                        }
+                    } else {
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "",
+                                modifier = Modifier.semantics {
+                                    contentDescription = "标记为已完成"
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun UpcomingTaskSummary(
+    tasks: List<FrontendTask>,
+    onOpenTaskEditor: (String?) -> Unit,
+    onToggleTask: (FrontendTask) -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val arrowRotation by animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        animationSpec = tween(durationMillis = 200),
+        label = "future-task-arrow"
+    )
+    TodoSectionSurface {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { expanded = !expanded },
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "未来任务",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = task.title,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        textDecoration = if (task.status == FrontendTaskStatus.COMPLETED) TextDecoration.LineThrough else TextDecoration.None
+                        text = "${tasks.size} 项",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Button(
-                        onClick = onToggleComplete,
-                        shape = StickerPillShape,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = if (task.status == FrontendTaskStatus.COMPLETED) CuteMint.copy(alpha = 0.32f) else CuteYellow.copy(alpha = 0.32f),
-                            contentColor = MaterialTheme.colorScheme.onSurface
-                        )
-                    ) {
-                        Text(if (task.status == FrontendTaskStatus.COMPLETED) TEXT_COMPLETED else TEXT_DONE)
-                    }
-                }
-                if (task.description.isNotBlank()) {
-                    Text(task.description, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (category != null) {
-                        StickerPill(category.name, colorFromHex(category.colorHex))
-                    }
-                    Text(if (task.isAllDay) "\u5168\u5929" else (task.timeLabel ?: ""), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(task.dateLabel, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Icon(
+                        imageVector = Icons.Outlined.ExpandMore,
+                        contentDescription = if (expanded) "收起未来任务" else "展开未来任务",
+                        modifier = Modifier
+                            .size(22.dp)
+                            .rotate(arrowRotation),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
+            AnimatedVisibility(
+                visible = expanded,
+                enter = fadeIn(tween(180)) + expandVertically(tween(200)),
+                exit = fadeOut(tween(140)) + shrinkVertically(tween(180))
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    tasks.forEach { task ->
+                        FrontendTaskCard(task, { onOpenTaskEditor(task.id) }) { onToggleTask(task) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun OverdueTaskSummary(
+    tasks: List<FrontendTask>,
+    onOpenTaskEditor: (String?) -> Unit,
+    onToggleTask: (FrontendTask) -> Unit
+) {
+    TodoSectionSurface {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("\u8fc7\u671f\u672a\u5b8c\u6210", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        "\u5b83\u4eec\u4e0d\u4f1a\u6df7\u5165\u4eca\u5929\uff0c\u4f46\u4f1a\u5728\u8fd9\u91cc\u8f7b\u63d0\u9192\u4f60\u5904\u7406\u3002",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Text(
+                    "${tasks.size} \u9879",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                tasks.take(3).forEach { task ->
+                    FrontendTaskCard(task, { onOpenTaskEditor(task.id) }) { onToggleTask(task) }
+                }
+            }
+            if (tasks.size > 3) {
+                Text("\u8fd8\u6709 ${tasks.size - 3} \u9879\u8fc7\u671f\u4efb\u52a1\uff0c\u53ef\u5728\u5168\u90e8\u6216\u65e5\u5386\u89c6\u56fe\u4e2d\u7ee7\u7eed\u6574\u7406\u3002", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+@Composable
+private fun TodoSectionSurface(content: @Composable () -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = DayTraceShapes.Content,
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.52f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.30f))
+    ) {
+        Column(modifier = Modifier.padding(DayTraceSpacing.Content)) {
+            content()
+        }
+    }
+}
+
+@Composable
+private fun TodoEmptyState() {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 18.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text(
+            text = "今天没有待办",
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold
+        )
+        Text(
+            text = "给自己留一点从容，或者创建一项新任务。",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
+private fun TodoSectionHeader(
+    title: String,
+    count: Int
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Text(
+            text = count.toString(),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
+private fun EmptyFocusCard(
+    title: String,
+    note: String
+) {
+    StickerSurface {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(note, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -969,61 +1971,6 @@ private fun SectionTitle(text: String) {
         fontWeight = FontWeight.Bold,
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
-}
-
-@Composable
-private fun CalendarWeekdayHeader() {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        listOf("\u4e00", "\u4e8c", "\u4e09", "\u56db", "\u4e94", "\u516d", "\u65e5").forEach { label ->
-            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.SemiBold)
-            }
-        }
-    }
-}
-
-@Composable
-private fun MonthGridCell(
-    cell: CalendarDayCell,
-    markerCount: Int,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Card(
-        modifier = modifier.clickable(onClick = onClick),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = if (cell.isCurrentMonth) {
-                MaterialTheme.colorScheme.surface
-            } else {
-                MaterialTheme.colorScheme.surface.copy(alpha = 0.76f)
-            }
-        )
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(88.dp)
-                .padding(10.dp),
-            verticalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text(cell.date.dayOfMonth.toString(), color = if (cell.isCurrentMonth) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("+ \u6dfb\u52a0", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-                if (markerCount > 0 && cell.isCurrentMonth) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(6.dp)
-                            .background(CuteMint.copy(alpha = 0.75f), StickerPillShape)
-                    )
-                }
-            }
-        }
-    }
 }
 
 @Composable
@@ -1164,7 +2111,8 @@ private fun QuadrantCornerLabel(
 
 @Composable
 private fun QuadrantListSection(
-    quadrant: FrontendQuadrant
+    quadrant: FrontendQuadrant,
+    onToggleTask: (FrontendTask) -> Unit
 ) {
     StickerSurface {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -1182,7 +2130,7 @@ private fun QuadrantListSection(
                 Text("\u5f53\u524d\u8c61\u9650\u8fd8\u6ca1\u6709\u4efb\u52a1", color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else {
                 quadrant.tasks.forEach { task ->
-                    QuadrantTaskRow(task) { FrontendMockStore.toggleCompleted(task.id) }
+                    QuadrantTaskRow(task) { onToggleTask(task) }
                 }
             }
         }
@@ -1222,7 +2170,31 @@ private fun QuadrantTaskRow(
     }
 }
 
-private fun monthChunkedRows(cells: List<CalendarDayCell>): List<List<CalendarDayCell>> = cells.chunked(7)
+private fun toggleFrontendTaskCompletion(
+    task: FrontendTask,
+    taskRepository: SupabaseTaskRepository?,
+    reminderScheduler: TaskReminderScheduler,
+    scope: kotlinx.coroutines.CoroutineScope
+) {
+    val previousStatus = task.status
+    val nextStatus = if (task.status == FrontendTaskStatus.COMPLETED) FrontendTaskStatus.ACTIVE else FrontendTaskStatus.COMPLETED
+    FrontendMockStore.updateTaskStatus(task.id, nextStatus)
+    val updatedTask = task.toDomainTask().copy(
+        status = if (nextStatus == FrontendTaskStatus.COMPLETED) TaskStatus.COMPLETED else TaskStatus.ACTIVE
+    )
+    reminderScheduler.schedule(updatedTask)
+
+    if (taskRepository == null) {
+        return
+    }
+
+    scope.launch {
+        taskRepository.updateTask(updatedTask).onFailure {
+            FrontendMockStore.updateTaskStatus(task.id, previousStatus)
+            reminderScheduler.schedule(task.toDomainTask())
+        }
+    }
+}
 
 private fun colorFromHex(value: String): Color =
     runCatching { Color(android.graphics.Color.parseColor(value)) }.getOrElse { CuteMint }

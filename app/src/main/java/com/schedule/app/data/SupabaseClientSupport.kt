@@ -26,15 +26,16 @@ internal fun supabaseHttpClient(): HttpClient =
             json(
                 Json {
                     ignoreUnknownKeys = true
+                    explicitNulls = false
                 }
             )
         }
     }
 
-internal fun HttpRequestBuilder.applySupabaseHeaders() {
+internal fun HttpRequestBuilder.applySupabaseHeaders(accessToken: String? = null) {
     accept(ContentType.Application.Json)
     header("apikey", SupabaseProvider.publishableKey)
-    header(HttpHeaders.Authorization, "Bearer ${SupabaseProvider.publishableKey}")
+    header(HttpHeaders.Authorization, "Bearer ${accessToken ?: SupabaseProvider.publishableKey}")
 }
 
 internal fun HttpRequestBuilder.applySupabaseQuery(spec: SupabaseQuerySpec) {
@@ -56,14 +57,15 @@ internal fun HttpRequestBuilder.applySupabaseQuery(spec: SupabaseQuerySpec) {
 internal fun taskReadQuerySpec(): SupabaseQuerySpec =
     SupabaseQuerySpec(
         table = "tasks",
-        select = "id,title,description,category,is_completed,category_id,task_date,task_time,is_all_day,status,display_color,importance_level,urgency_level,sort_order,source_type,recurrence_rule_id,is_deleted,created_at,updated_at,version",
+        select = "id,title,description,category_id,task_date,task_time,is_all_day,status,display_color,importance_level,urgency_level,sort_order,source_type,recurrence_rule_id,user_id,is_deleted,created_at,updated_at,version",
+        filters = listOf("is_deleted.eq.false"),
         orders = listOf("is_all_day.desc", "task_time.asc", "sort_order.asc")
     )
 
 internal fun categoryReadQuerySpec(): SupabaseQuerySpec =
     SupabaseQuerySpec(
         table = "categories",
-        select = "id,name,color,sort_order,is_deleted,created_at,updated_at",
+        select = "id,name,color,sort_order,user_id,is_deleted,created_at,updated_at",
         orders = listOf("sort_order.asc", "updated_at.desc")
     )
 

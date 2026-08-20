@@ -1,5 +1,10 @@
 package com.schedule.app.ui.screens
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -24,7 +29,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Button
@@ -63,38 +67,38 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.schedule.app.R
-import com.schedule.app.data.SupabaseCategoryRepository
 import com.schedule.app.data.SupabaseProvider
 import com.schedule.app.data.SupabaseTaskRepository
-import com.schedule.app.domain.model.Category
 import com.schedule.app.domain.model.TaskStatus
+import com.schedule.app.reminder.TaskReminderScheduler
 import com.schedule.app.ui.theme.ScheduleTheme
+import androidx.core.content.ContextCompat
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
+import java.util.UUID
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
-
-private val editorFallbackCategories = emptyList<Category>()
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun TaskEditorScreen(
+    authTokenStore: com.schedule.app.data.auth.AuthTokenStore? = null,
     taskId: String? = null,
     defaultDate: String? = null,
-    defaultImportanceLevel: Int = 0,
-    defaultUrgencyLevel: Int = 0,
     onBack: () -> Unit = {}
 ) {
     val isPreview = LocalInspectionMode.current
-    val useMockMode = isPreview || !SupabaseProvider.hasCloudConfig()
+    val useMockMode = isPreview || !SupabaseProvider.hasCloudConfig() || authTokenStore == null
     val context = LocalContext.current
-    val taskRepository = remember { SupabaseTaskRepository() }
-    val categoryRepository = remember { SupabaseCategoryRepository() }
+    val taskRepository = remember(authTokenStore) { authTokenStore?.let { SupabaseTaskRepository(it) } }
+    val reminderScheduler = remember(context) { TaskReminderScheduler(context) }
     val scope = rememberCoroutineScope()
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { }
 
-    var categories by remember { mutableStateOf(emptyList<Category>()) }
     var editorState by remember { mutableStateOf(rememberTaskEditorState()) }
     var currentTaskId by remember { mutableStateOf<String?>(null) }
     var dateText by remember { mutableStateOf(defaultDate ?: LocalDate.now().toString()) }
@@ -119,18 +123,17 @@ fun TaskEditorScreen(
         isTimeSheetVisible = true
     }
 
-    LaunchedEffect(taskId, defaultDate, defaultImportanceLevel, defaultUrgencyLevel) {
+    LaunchedEffect(taskId, defaultDate) {
         if (useMockMode) {
-            categories = editorFallbackCategories
             val mockTask = FrontendMockStore.findTask(taskId)
             currentTaskId = mockTask?.id
             editorState = if (mockTask != null) {
-                rememberTaskEditorState(mockTask.toDomainTask())
+                rememberTaskEditorState(mockTask.toDomainTask()).withTimedDefault()
             } else {
                 rememberTaskEditorState().copy(
-                    categoryId = categories.firstOrNull()?.id ?: "work",
+                    categoryId = null,
                     taskDate = parseDefaultDate(defaultDate)
-                ).withPriority(defaultImportanceLevel, defaultUrgencyLevel)
+                )
             }
             dateText = editorState.taskDate.toString()
             timeText = formatChineseTwelveHourTime(editorState.taskTime)
@@ -141,36 +144,31 @@ fun TaskEditorScreen(
 
         isLoading = true
         errorMessage = null
-        val loadedCategories = categoryRepository.fetchCategories().getOrElse {
-            errorMessage = it.message
-            emptyList()
-        }
-        categories = loadedCategories.ifEmpty { editorFallbackCategories }
 
         if (taskId.isNullOrBlank()) {
             currentTaskId = null
             editorState = rememberTaskEditorState().copy(
-                categoryId = categories.firstOrNull()?.id ?: "work",
+                categoryId = null,
                 taskDate = parseDefaultDate(defaultDate)
-            ).withPriority(defaultImportanceLevel, defaultUrgencyLevel)
+            )
         } else {
-            taskRepository.fetchTaskModels()
-                .onSuccess { tasks ->
+            taskRepository?.fetchTaskModels()
+                ?.onSuccess { tasks ->
                     val currentTask = tasks.firstOrNull { it.id == taskId }
                     currentTaskId = currentTask?.id
-                    editorState = currentTask?.let(::rememberTaskEditorState)
+                    editorState = currentTask?.let(::rememberTaskEditorState)?.withTimedDefault()
                         ?: rememberTaskEditorState().copy(
-                            categoryId = categories.firstOrNull()?.id ?: "work",
+                            categoryId = null,
                             taskDate = parseDefaultDate(defaultDate)
-                        ).withPriority(defaultImportanceLevel, defaultUrgencyLevel)
+                        )
                 }
-                .onFailure {
+                ?.onFailure {
                     errorMessage = it.message
                     currentTaskId = null
                     editorState = rememberTaskEditorState().copy(
-                        categoryId = categories.firstOrNull()?.id ?: "work",
+                        categoryId = null,
                         taskDate = parseDefaultDate(defaultDate)
-                    ).withPriority(defaultImportanceLevel, defaultUrgencyLevel)
+                    )
                 }
         }
 
@@ -226,34 +224,8 @@ fun TaskEditorScreen(
                 .padding(innerPadding)
                 .padding(16.dp)
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Surface(
-                shape = RoundedCornerShape(32.dp),
-                color = MaterialTheme.colorScheme.surface,
-                shadowElevation = 10.dp
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.08f))
-                        .padding(horizontal = 18.dp, vertical = 14.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
-                    ) {
-                        Box(modifier = Modifier.padding(10.dp)) {
-                            Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                        }
-                    }
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("任务信息", style = MaterialTheme.typography.titleMedium)
-                        Text("标题、分类、日期和优先级会在这里一次性完成配置。", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-            }
 
             Card(
                 shape = RoundedCornerShape(32.dp),
@@ -281,26 +253,6 @@ fun TaskEditorScreen(
                         minLines = 3
                     )
 
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(text = stringResource(R.string.task_editor_category_label))
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            FilterChip(
-                                selected = editorState.categoryId.isNullOrBlank(),
-                                onClick = { editorState = editorState.copy(categoryId = null) },
-                                label = { Text(stringResource(R.string.task_editor_category_none)) },
-                                colors = editorChipColors()
-                            )
-                            categories.forEach { category ->
-                                FilterChip(
-                                    selected = editorState.categoryId == category.id,
-                                    onClick = { editorState = editorState.copy(categoryId = category.id) },
-                                    label = { Text(category.name) },
-                                    colors = editorChipColors()
-                                )
-                            }
-                        }
-                    }
-
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         PickerField(
                             label = stringResource(R.string.task_editor_date_label),
@@ -316,46 +268,9 @@ fun TaskEditorScreen(
                             value = timeText,
                             modifier = Modifier
                                 .weight(1f)
-                                .clickable(enabled = !editorState.isAllDay, onClick = openTimePicker),
+                                .clickable(onClick = openTimePicker),
                             supportingText = stringResource(R.string.task_editor_time_hint),
-                            enabled = !editorState.isAllDay
-                        )
-                    }
-
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(
-                            selected = editorState.isAllDay,
-                            onClick = {
-                                val nextAllDay = !editorState.isAllDay
-                                val restoredTime = if (nextAllDay) null else editorState.taskTime ?: LocalTime.of(9, 30)
-                                editorState = editorState.copy(
-                                    isAllDay = nextAllDay,
-                                    taskTime = restoredTime
-                                )
-                                timeText = if (nextAllDay) "" else formatChineseTwelveHourTime(restoredTime)
-                            },
-                            label = { Text(stringResource(R.string.task_editor_all_day)) },
-                            colors = editorChipColors()
-                        )
-                        FilterChip(
-                            selected = editorState.importanceLevel == 1,
-                            onClick = {
-                                editorState = editorState.withPriority(
-                                    importanceLevel = if (editorState.importanceLevel == 1) 0 else 1
-                                )
-                            },
-                            label = { Text(stringResource(R.string.task_editor_importance_label)) },
-                            colors = editorChipColors()
-                        )
-                        FilterChip(
-                            selected = editorState.urgencyLevel == 1,
-                            onClick = {
-                                editorState = editorState.withPriority(
-                                    urgencyLevel = if (editorState.urgencyLevel == 1) 0 else 1
-                                )
-                            },
-                            label = { Text(stringResource(R.string.task_editor_urgency_label)) },
-                            colors = editorChipColors()
+                            enabled = true
                         )
                     }
 
@@ -365,7 +280,7 @@ fun TaskEditorScreen(
                             MorandiTaskColors.customPalette.forEach { color ->
                                 FilterChip(
                                     selected = editorState.displayColor.equals(color, ignoreCase = true),
-                                    onClick = { editorState = editorState.withManualColor(color) },
+                                    onClick = { editorState = editorState.selectDisplayColor(color) },
                                     label = { Text(morandiColorLabel(color)) },
                                     leadingIcon = {
                                         androidx.compose.foundation.layout.Box(
@@ -376,17 +291,6 @@ fun TaskEditorScreen(
                                     },
                                     colors = editorChipColors()
                                 )
-                            }
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(
-                                text = if (editorState.colorMode == TaskColorMode.RECOMMENDED) "当前使用系统推荐色" else "当前使用手动颜色",
-                                color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            if (editorState.colorMode == TaskColorMode.MANUAL) {
-                                TextButton(onClick = { editorState = editorState.resetToRecommendedColor() }) {
-                                    Text("恢复推荐色")
-                                }
                             }
                         }
                     }
@@ -400,27 +304,28 @@ fun TaskEditorScreen(
             Button(
                 onClick = {
                     val parsedDate = editorState.taskDate
-                    val parsedTime = if (editorState.isAllDay) null else editorState.taskTime
+                    val parsedTime = editorState.taskTime
 
                     when {
                         !editorState.isReadyToSave() -> errorMessage = editorState.validationMessage()
-                        !editorState.isAllDay && parsedTime == null -> errorMessage = invalidTimeMessage
+                        parsedTime == null -> errorMessage = invalidTimeMessage
                         else -> {
                             if (useMockMode) {
                                 val mockTask = FrontendTask(
-                                    id = currentTaskId ?: editorState.taskId ?: "mock-${System.currentTimeMillis()}",
+                                    id = currentTaskId ?: editorState.taskId ?: UUID.randomUUID().toString(),
                                     title = editorState.title.trim(),
                                     description = editorState.description.trim(),
-                                    categoryId = editorState.categoryId ?: "work",
+                                    categoryId = editorState.categoryId.orEmpty(),
                                     dateLabel = parsedDate.toString(),
                                     timeLabel = parsedTime?.format(timeFormatter),
-                                    isAllDay = editorState.isAllDay,
+                                    isAllDay = false,
                                     status = if (editorState.status == TaskStatus.COMPLETED) FrontendTaskStatus.COMPLETED else FrontendTaskStatus.ACTIVE,
                                     colorHex = editorState.displayColor ?: MorandiTaskColors.normal,
                                     isImportant = editorState.importanceLevel > 0,
                                     isUrgent = editorState.urgencyLevel > 0
                                 )
                                 FrontendMockStore.upsertTask(mockTask)
+                                reminderScheduler.schedule(mockTask.toDomainTask())
                                 onBack()
                                 return@Button
                             }
@@ -428,19 +333,45 @@ fun TaskEditorScreen(
                             scope.launch {
                                 isSaving = true
                                 errorMessage = null
-                                val payload = editorState.copy(taskDate = parsedDate, taskTime = parsedTime)
+                                val baseTask = editorState.copy(
+                                    taskDate = parsedDate,
+                                    taskTime = parsedTime,
+                                    isAllDay = false
+                                )
                                     .toTask(sortOrder = 1.0)
-                                    .copy(
-                                        id = currentTaskId ?: editorState.taskId ?: "task-${System.currentTimeMillis()}",
-                                        status = editorState.status
-                                    )
+                                val payload = baseTask.copy(
+                                    id = currentTaskId ?: editorState.taskId ?: baseTask.id,
+                                    status = editorState.status
+                                )
 
                                 val result = if (taskId.isNullOrBlank() && currentTaskId == null) {
-                                    taskRepository.createTask(payload)
+                                    taskRepository?.createTask(payload)
                                 } else {
-                                    taskRepository.updateTask(payload)
+                                    taskRepository?.updateTask(payload)
                                 }
-                                result.onSuccess { onBack() }.onFailure { errorMessage = it.message }
+                                result?.onSuccess {
+                                    FrontendMockStore.upsertTask(payload.toFrontendTask())
+                                    val reminderScheduled = reminderScheduler.schedule(payload)
+                                    if (!useMockMode) {
+                                        taskRepository?.fetchTaskModels()?.onSuccess { remoteTasks ->
+                                            FrontendMockStore.setTasks(remoteTasks.map { it.toFrontendTask() })
+                                        }
+                                    }
+                                    if (
+                                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                        ContextCompat.checkSelfPermission(
+                                            context,
+                                            Manifest.permission.POST_NOTIFICATIONS
+                                        ) != PackageManager.PERMISSION_GRANTED
+                                    ) {
+                                        notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                    }
+                                    if (reminderScheduled) {
+                                        onBack()
+                                    } else {
+                                        errorMessage = "任务已保存，但提醒设置失败"
+                                    }
+                                }?.onFailure { errorMessage = it.message }
                                 isSaving = false
                             }
                         }

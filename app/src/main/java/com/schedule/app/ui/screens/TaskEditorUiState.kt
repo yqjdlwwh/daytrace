@@ -5,6 +5,7 @@ import com.schedule.app.domain.model.TaskSourceType
 import com.schedule.app.domain.model.TaskStatus
 import java.time.LocalDate
 import java.time.LocalTime
+import java.util.UUID
 
 enum class TaskEditorMode {
     CREATE,
@@ -86,6 +87,12 @@ data class TaskEditorState(
         )
     }
 
+    fun selectDisplayColor(colorHex: String): TaskEditorState =
+        copy(
+            displayColor = colorHex,
+            colorMode = TaskColorMode.MANUAL
+        )
+
     fun resetToRecommendedColor(): TaskEditorState =
         copy(
             displayColor = recommendTaskColor(importanceLevel, urgencyLevel),
@@ -121,13 +128,19 @@ data class TaskEditorState(
     }
 }
 
+fun TaskEditorState.withTimedDefault(): TaskEditorState =
+    copy(
+        isAllDay = false,
+        taskTime = taskTime ?: LocalTime.of(9, 30)
+    )
+
 fun rememberTaskEditorState(): TaskEditorState = TaskEditorState()
 
 fun rememberTaskEditorState(task: Task?): TaskEditorState =
     task?.let(TaskEditorState::fromTask) ?: TaskEditorState()
 
 private fun generateTaskId(): String =
-    "task-${System.currentTimeMillis()}"
+    UUID.randomUUID().toString()
 
 private data class ResolvedTaskColor(
     val color: String,

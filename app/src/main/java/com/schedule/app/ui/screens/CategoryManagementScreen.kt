@@ -53,11 +53,14 @@ import kotlinx.coroutines.launch
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CategoryManagementScreen(
+    authTokenStore: com.schedule.app.data.auth.AuthTokenStore? = null,
     onBack: () -> Unit = {}
 ) {
     val isPreview = LocalInspectionMode.current
-    val useMockMode = isPreview || !SupabaseProvider.hasCloudConfig()
-    val categoryRepository = remember { SupabaseCategoryRepository() }
+    val useMockMode = isPreview || !SupabaseProvider.hasCloudConfig() || authTokenStore == null
+    val categoryRepository = remember(authTokenStore) {
+        authTokenStore?.let { SupabaseCategoryRepository(it) }
+    }
     val scope = rememberCoroutineScope()
     var categories by remember { mutableStateOf(emptyList<Category>()) }
     var formState by remember { mutableStateOf(CategoryFormState()) }
@@ -68,12 +71,12 @@ fun CategoryManagementScreen(
     fun reloadCategories() {
         scope.launch {
             isLoading = true
-            categoryRepository.fetchCategories()
-                .onSuccess {
+            categoryRepository?.fetchCategories()
+                ?.onSuccess {
                     categories = visibleCategories(it)
                     errorMessage = null
                 }
-                .onFailure {
+                ?.onFailure {
                     errorMessage = it.message
                     categories = emptyList()
                 }
@@ -219,13 +222,13 @@ fun CategoryManagementScreen(
                                                 id = buildCategoryId(formState.name, categories),
                                                 sortOrder = nextSortOrder
                                             )
-                                            categoryRepository.saveCategory(category)
-                                                .onSuccess {
+                                            categoryRepository?.saveCategory(category)
+                                                ?.onSuccess {
                                                     formState = CategoryFormState()
                                                     errorMessage = null
                                                     reloadCategories()
                                                 }
-                                                .onFailure {
+                                                ?.onFailure {
                                                     errorMessage = it.message
                                                 }
                                             isSaving = false
@@ -296,9 +299,9 @@ fun CategoryManagementScreen(
                                     return@OutlinedButton
                                 }
                                 scope.launch {
-                                    categoryRepository.deleteCategory(category.id)
-                                        .onSuccess { reloadCategories() }
-                                        .onFailure { errorMessage = it.message }
+                                    categoryRepository?.deleteCategory(category.id)
+                                        ?.onSuccess { reloadCategories() }
+                                        ?.onFailure { errorMessage = it.message }
                                 }
                             },
                             shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp)

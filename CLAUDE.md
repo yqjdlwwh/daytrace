@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Personal schedule/task management app named **日迹 (DayTrace)** targeting Android and Web. Local-first MVP, Supabase Cloud integration reserved for future phases. Documentation is primarily in Chinese. Morandi color palette applied across both platforms.
+Personal schedule/task management Android app named **日迹 (DayTrace)**. It uses Kotlin, Jetpack Compose, and Supabase authentication/storage. Documentation is primarily in Chinese, with a Morandi color palette throughout the app.
 
 ## Commands
 
@@ -29,28 +29,7 @@ Personal schedule/task management app named **日迹 (DayTrace)** targeting Andr
 
 **Environment requirement**: Android build reads `.env` at the repo root for `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`, which are embedded as `BuildConfig` fields. The build succeeds without the file, but the values will be empty strings.
 
-### Web (Vanilla JS/CSS + Vite)
-
-The web prototype is **not React** — it is vanilla JavaScript and CSS served by Vite as a multi-page static site. `vite.config.ts` configures 10 HTML entry points. There is no `web/src/` directory.
-
-```bash
-cd web
-
-# Install dependencies
-npm install
-
-# Start development server (port 4173)
-npm run dev
-
-# Build for production
-npm run build
-```
-
-After building, open `dist/index.html` via a local server (e.g. `npx serve dist`) to view the pages. Directly opening the file in a browser will fail due to module script CORS restrictions.
-
 ## Architecture
-
-### Android (`app/`)
 
 **Clean Architecture** with three layers:
 
@@ -71,10 +50,6 @@ After building, open `dist/index.html` via a local server (e.g. `npx serve dist`
 
 **Mock Data** (`ui/screens/FrontendMockData.kt`): `FrontendMockStore` exposes tasks via `StateFlow<List<FrontendTask>>` for Compose reactivity. All screens consume it with `collectAsState()`. Local mock data is empty by default.
 
-### Web (`web/`)
-
-Static prototype using vanilla JavaScript and CSS (not React). `vite.config.ts` configures a multi-page app with 10 HTML entry points: `index`, `todo`, `calendar`, `week`, `month`, `quadrant`, `stats`, `profile`, `editor`, `categories`. All pages share `prototype.js` and `prototype.css`.
-
 ## Data Model
 
 Core entities in [DATA_MODEL.md](docs/DATA_MODEL.md):
@@ -86,11 +61,10 @@ Core entities in [DATA_MODEL.md](docs/DATA_MODEL.md):
 
 ## Key Development Notes
 
-1. **Component Rules**: Both platforms share semantic rules in [component-rules.md](docs/frontend/component-rules.md) - Task Card, Category Tag, Calendar Cell, Quadrant Panel, etc.
+1. **Component Rules**: UI semantics are documented in [component-rules.md](docs/frontend/component-rules.md).
 2. **Supabase Integration**: Implemented in Android `data/` layer
 3. **Tests**: `app/src/test/java/com/schedule/app/` covers domain logic, DTO mapping, UI state
-4. **Mock Data**: Local sample data has been removed from both Android and Web; pages display empty states by default
-5. **README note**: `README.md` incorrectly references `web/src/App.tsx` and "Vite + React" — the web prototype has no `src/` directory and does not use React.
+4. **Mock Data**: Local sample data is empty by default.
 
 ## Documentation Order
 
@@ -102,6 +76,6 @@ Core entities in [DATA_MODEL.md](docs/DATA_MODEL.md):
 
 ## MVP Scope
 
-**In scope**: Local storage, task CRUD with categories/colors, calendar views (day/week/month), quadrant (Eisenhower matrix), drag-to-reorder within lists.
+**In scope**: Supabase authentication/storage, task CRUD, calendar views, quadrant, statistics, profile, and theme preferences.
 
-**Out of scope**: Login, cloud sync, multi-user collaboration.
+**Out of scope**: Web client and multi-user collaboration.

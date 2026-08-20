@@ -13,6 +13,8 @@ data class RemoteCategoryDto(
     val color: String? = null,
     @SerialName("sort_order")
     val sortOrder: Int = 0,
+    @SerialName("user_id")
+    val userId: String? = null,
     @SerialName("is_deleted")
     val isDeleted: Boolean = false,
     @SerialName("created_at")
